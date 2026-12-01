@@ -13,6 +13,7 @@ import { AppError } from '../../domain/errors.js';
  */
 export const SETTING_FIELDS = Object.freeze([
   { key: 'labelsEnabled', env: 'GMAIL_LABELS_ENABLED', type: 'bool' },
+  { key: 'moveEnabled', env: 'GMAIL_MOVE_ENABLED', type: 'bool' },
   { key: 'labelPrefix', env: 'GMAIL_LABEL_PREFIX', type: 'text' },
   { key: 'printedLabel', env: 'GMAIL_PRINTED_LABEL', type: 'text' },
   { key: 'query', env: 'GMAIL_QUERY', type: 'text' },
@@ -93,6 +94,7 @@ export function settingsInputToEnv(input) {
 export function settingsFromConfig(config) {
   return {
     labelsEnabled: config.gmail.labels.enabled,
+    moveEnabled: config.gmail.labels.moveEnabled,
     labelPrefix: config.gmail.labels.participantPrefix,
     printedLabel: config.gmail.labels.printedLabel,
     query: config.gmail.query,

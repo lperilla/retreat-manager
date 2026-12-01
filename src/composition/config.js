@@ -15,7 +15,7 @@ const PERSISTENCE_KINDS = Object.freeze(['mongo', 'json']);
  * @property {string|null} accessToken
  * @property {boolean} demoMode
  * @property {{ minConfidence: number, bodyScanChars: number }} assignment
- * @property {{ query: string, labelId: string | null, startDate: string | null, startAt: Date | null, credentialsPath: string, tokenPath: string, concurrency: number, requestsPerSecond: number, labels: { enabled: boolean, participantPrefix: string, printedLabel: string } }} gmail
+ * @property {{ query: string, labelId: string | null, startDate: string | null, startAt: Date | null, credentialsPath: string, tokenPath: string, concurrency: number, requestsPerSecond: number, labels: { enabled: boolean, participantPrefix: string, printedLabel: string, moveEnabled: boolean } }} gmail
  *           `startDate` (YYYY-MM-DD, local day in `timeZone`) → `startAt`: first instant of that day.
  * @property {string}  exportDir
  * @property {string}  cacheDir
@@ -172,6 +172,7 @@ export function loadConfig(env = process.env, { rootDir = process.cwd() } = {}) 
         enabled: bool(env, 'GMAIL_LABELS_ENABLED', false),
         participantPrefix: labelName('GMAIL_LABEL_PREFIX', optionalText(env, 'GMAIL_LABEL_PREFIX', '')),
         printedLabel: labelName('GMAIL_PRINTED_LABEL', text(env, 'GMAIL_PRINTED_LABEL', 'Impreso')),
+        moveEnabled: bool(env, 'GMAIL_MOVE_ENABLED', false),
       }),
     }),
     exportDir: path('EXPORT_DIR', './exports'),

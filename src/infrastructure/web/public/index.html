@@ -287,6 +287,11 @@
             <label class="form-check-label" for="set-labelsEnabled">Activar etiquetas de Gmail</label>
             <div class="form-text">Necesita permiso para modificar etiquetas en Gmail: tras activarlo y guardar, pulsa «Conceder permiso».</div>
           </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="set-moveEnabled">
+            <label class="form-check-label" for="set-moveEnabled">Mover a su etiqueta los correos identificados</label>
+            <div class="form-text">Quita de la bandeja de entrada los correos ya asignados a un participante. Las etiquetas se ponen igualmente aunque esté desactivado.</div>
+          </div>
           <div class="alert alert-warning" id="settings-scope" role="alert" hidden>
             <p class="mb-2">El acceso actual a Gmail es <strong>solo de lectura</strong>: para poner etiquetas hace falta tu permiso.</p>
             <button type="button" class="btn btn-sm btn-warning" id="settings-authorize">Conceder permiso</button>

@@ -263,7 +263,7 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
     const before = current.gmail.labels;
     const after = next.gmail.labels;
     const labelsChanged =
-      after.enabled && (!before.enabled || before.participantPrefix !== after.participantPrefix || before.printedLabel !== after.printedLabel);
+      after.enabled && (!before.enabled || before.participantPrefix !== after.participantPrefix || before.printedLabel !== after.printedLabel || before.moveEnabled !== after.moveEnabled);
     const labelsUpdating = reloaded && labelsChanged;
     if (labelsUpdating) {
       runtime.container.useCases.syncMailLabels

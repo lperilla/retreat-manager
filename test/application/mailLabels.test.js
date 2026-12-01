@@ -7,6 +7,7 @@ import { NullLogger } from '../../src/infrastructure/logging/NullLogger.js';
 import { FakeClock, ScriptedMailSource, buildTestContainer, makeMessage } from '../helpers/applicationFakes.js';
 import { createJsonPersistence } from '../../src/infrastructure/persistence/json/createJsonPersistence.js';
 import { httpError } from '../helpers/gmailFakes.js';
+import { desiredLabels } from '../../src/domain/services/mailLabels.js';
 
 const MESSAGES = [
   makeMessage({ messageId: 'u1', subject: 'Carta para Juan', receivedAt: new Date('2026-11-18T09:00:00Z') }),
@@ -67,14 +68,14 @@ async function labelledContainer() {
 }
 
 describe('Gmail labels: sync, manual assignment and printed label', () => {
-  it('labels assigned letters after a sync and leaves the ones to review alone', async () => {
+  it('labels assigned letters after a sync and marks the ones to review as Recibido + Revisar', async () => {
     const { container, labelPort } = await labelledContainer();
     await container.useCases.syncMailbox.execute();
 
     assert.deepEqual(labelPort.labelsOf('u1'), ['Retiro/Juan Pérez']);
     assert.deepEqual(labelPort.labelsOf('u2'), ['Retiro/Juan Pérez']); // letter with attachment
     assert.deepEqual(labelPort.labelsOf('u3'), ['Retiro/Juan Pérez', 'Retiro/Lucía Fernández']);
-    assert.deepEqual(labelPort.labelsOf('u4'), []); // ambiguous: waits for a person
+    assert.deepEqual(labelPort.labelsOf('u4'), ['Recibido', 'Revisar']); // ambiguous: waits for a person
 
     const state = await container.repositories.labelStateRepository.findByMessageIds(['u1']);
     assert.equal(state[0].error, null);
@@ -94,7 +95,7 @@ describe('Gmail labels: sync, manual assignment and printed label', () => {
     assert.equal(summary.unchanged, 4);
     // "force" reapplies (safe: Gmail ignores labels a message already has).
     const forced = await container.useCases.syncMailLabels.execute({ force: true });
-    assert.equal(forced.applied, 3);
+    assert.equal(forced.applied, 4);
   });
 
   it('reset deletes the labels Gmail has under the prefix (even unknown ones) and applies them again', async () => {
@@ -115,7 +116,7 @@ describe('Gmail labels: sync, manual assignment and printed label', () => {
     assert.ok(labelPort.deletedNames.includes('Retiro/Antigua'));
     assert.ok(labelPort.deletedNames.includes('Retiro/Juan Pérez'));
     assert.equal(labelPort.deletedNames.includes('Trabajo'), false);
-    assert.equal(summary.applied, 3);
+    assert.equal(summary.applied, 4);
     assert.deepEqual(labelPort.labelsOf('u1'), ['Retiro/Juan Pérez']);
     assert.deepEqual(labelPort.labelsOf('u3'), ['Retiro/Juan Pérez', 'Retiro/Lucía Fernández']);
   });
@@ -426,5 +427,95 @@ describe('GmailLabelService', () => {
       service(fakeGmailLabels({ modifyErrors: { a: offline } })).applyChanges([{ messageId: 'a', add: ['X'], remove: [] }]),
       { code: 'GMAIL_UNAVAILABLE' },
     );
+  });
+});
+
+/** Container with the optional move on/off; every message starts in the Gmail inbox. */
+async function containerWithMove(moveEnabled) {
+  const labelPort = new FakeLabelPort();
+  for (const m of MESSAGES) labelPort.messages.set(m.messageId, new Set(['INBOX']));
+  const mailSource = new ScriptedMailSource(() => ({ letters: MESSAGES, deletedMessageIds: [], nextCursor: 'h-1', isFullListing: true }));
+  const built = await buildTestContainer({
+    mailSource,
+    env: { GMAIL_LABELS_ENABLED: 'true', GMAIL_LABEL_PREFIX: 'Retiro', GMAIL_MOVE_ENABLED: String(moveEnabled) },
+    overrides: { labelPort },
+  });
+  return { ...built, labelPort };
+}
+
+const withoutInbox = (labels) => labels.filter((name) => name !== 'INBOX');
+
+describe('Recibido / Revisar labels', () => {
+  it('identified participant: participant label, no Recibido and no Revisar', async () => {
+    const { container, labelPort } = await labelledContainer();
+    await container.useCases.syncMailbox.execute();
+    assert.deepEqual(labelPort.labelsOf('u1'), ['Retiro/Juan Pérez']);
+  });
+
+  it('not identified: keeps Recibido, adds Revisar and assigns no participant label', async () => {
+    const { container, labelPort } = await labelledContainer();
+    await container.useCases.syncMailbox.execute();
+    assert.deepEqual(labelPort.labelsOf('u4'), ['Recibido', 'Revisar']);
+  });
+
+  it('a letter in Revisar that is assigned later ends with only the participant label', async () => {
+    const { container, labelPort } = await labelledContainer();
+    await container.useCases.syncMailbox.execute();
+    assert.deepEqual(labelPort.labelsOf('u4'), ['Recibido', 'Revisar']);
+    await container.useCases.reviewAssignment.assign({ messageId: 'u4', participantIds: ['maria-lopez'], actor: 'Carmen' });
+    assert.deepEqual(labelPort.labelsOf('u4'), ['Retiro/María López']);
+    const state = (await container.repositories.labelStateRepository.findByMessageIds(['u4']))[0];
+    assert.deepEqual(state.labels, ['Retiro/María López']);
+  });
+
+  it('a letter staff marked as nobody\'s keeps Recibido but is no longer pending review (domain rule)', () => {
+    const letter = (status) => ({ assignment: { participantIds: [], status } });
+    const input = { participantsById: new Map(), printStatusById: new Map(), prefix: '' };
+    assert.deepEqual(desiredLabels({ ...input, letter: letter('UNASSIGNED') }).labels, ['Recibido']);
+    assert.deepEqual(desiredLabels({ ...input, letter: letter('NEEDS_REVIEW') }).labels, ['Recibido', 'Revisar']);
+  });
+});
+
+describe('optional move out of the inbox', () => {
+  it('enabled: identified letters are labelled and leave the inbox; pending ones stay', async () => {
+    const { container, labelPort } = await containerWithMove(true);
+    await container.useCases.syncMailbox.execute();
+    assert.deepEqual(labelPort.labelsOf('u1'), ['Retiro/Juan Pérez']);
+    assert.deepEqual(labelPort.labelsOf('u3'), ['Retiro/Juan Pérez', 'Retiro/Lucía Fernández']);
+    assert.deepEqual(labelPort.labelsOf('u4'), ['INBOX', 'Recibido', 'Revisar']);
+    const state = await container.repositories.labelStateRepository.findAll();
+    assert.deepEqual(state.filter((s) => s.archived).map((s) => s.messageId).sort(), ['u1', 'u2', 'u3']);
+
+    // Assigned later: labelled and moved as well.
+    await container.useCases.reviewAssignment.assign({ messageId: 'u4', participantIds: ['maria-lopez'], actor: 'Carmen' });
+    assert.deepEqual(labelPort.labelsOf('u4'), ['Retiro/María López']);
+  });
+
+  it('disabled: classifies and labels but never moves', async () => {
+    const { container, labelPort } = await containerWithMove(false);
+    await container.useCases.syncMailbox.execute();
+    for (const id of ['u1', 'u2', 'u3', 'u4']) assert.ok(labelPort.labelsOf(id).includes('INBOX'), id);
+    assert.deepEqual(withoutInbox(labelPort.labelsOf('u1')), ['Retiro/Juan Pérez']);
+    assert.deepEqual(withoutInbox(labelPort.labelsOf('u4')), ['Recibido', 'Revisar']);
+    assert.equal((await container.repositories.labelStateRepository.findAll()).some((s) => s.archived), false);
+    await container.useCases.reviewAssignment.assign({ messageId: 'u4', participantIds: ['maria-lopez'], actor: 'Carmen' });
+    assert.deepEqual(labelPort.labelsOf('u4'), ['INBOX', 'Retiro/María López']);
+  });
+
+  it('the move setting does not change the labels applied', async () => {
+    const on = await containerWithMove(true);
+    const off = await containerWithMove(false);
+    await on.container.useCases.syncMailbox.execute();
+    await off.container.useCases.syncMailbox.execute();
+    for (const id of ['u1', 'u2', 'u3', 'u4']) assert.deepEqual(withoutInbox(on.labelPort.labelsOf(id)), withoutInbox(off.labelPort.labelsOf(id)), id);
+  });
+
+  it('is idempotent once moved: a second pass sends nothing', async () => {
+    const { container, labelPort } = await containerWithMove(true);
+    await container.useCases.syncMailbox.execute();
+    const calls = labelPort.calls;
+    const summary = await container.useCases.syncMailLabels.execute({ actor: 'Ana' });
+    assert.equal(summary.applied, 0);
+    assert.equal(labelPort.calls, calls);
   });
 });
