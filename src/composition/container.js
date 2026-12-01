@@ -289,6 +289,7 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
     logger,
     prefix: config.gmail.labels.participantPrefix,
     printedLabel: config.gmail.labels.printedLabel,
+    moveEnabled: config.gmail.labels.moveEnabled,
   });
   const changes = new MailChangeRecorder({ auditLog: auditLogRepository, labelSync: syncMailLabels, clock, idGenerator, logger });
 

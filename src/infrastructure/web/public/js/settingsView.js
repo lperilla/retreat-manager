@@ -13,6 +13,7 @@ const TEXT_FIELDS = ['labelPrefix', 'printedLabel', 'query', 'startDate', 'label
 const NUMBER_FIELDS = ['requestsPerSecond', 'concurrency', 'syncIntervalMinutes'];
 const FIELD_NAMES = {
   labelsEnabled: 'Activar etiquetas de Gmail',
+  moveEnabled: 'Mover a su etiqueta los correos identificados',
   labelPrefix: 'Etiqueta padre de los participantes',
   printedLabel: 'Etiqueta de cartas impresas',
   query: 'Búsqueda de Gmail',
@@ -30,6 +31,8 @@ const FIELD_NAMES = {
 const HELP = {
   labelsEnabled:
     'Qué es: un interruptor general. Qué hace: si está activado, la aplicación crea en Gmail una etiqueta por participante y la pone en sus correos; también pone la etiqueta de «impresas» cuando se imprimen. Para qué sirve: poder ver y filtrar las cartas directamente en Gmail. Necesita un permiso más amplio de Gmail: tras activarlo y guardar, pulsa «Conceder permiso» (aparece en esta pantalla).',
+  moveEnabled:
+    'Qué es: un interruptor independiente de las etiquetas. Qué hace: si está activado, los correos asignados a un participante salen de la bandeja de entrada de Gmail (quedan bajo su etiqueta). Los que siguen pendientes (Recibido + Revisar) no se mueven. Si está desactivado, los correos no se mueven, pero se etiquetan igual. Al desactivarlo no se devuelven a la bandeja los ya movidos.',
   labelPrefix:
     'Qué es: la etiqueta padre bajo la que se agrupan todas las etiquetas de participante. Qué hace: la aplicación crea esa etiqueta en Gmail y cuelga de ella una etiqueta por participante, como una carpeta. Ejemplo: con «Retiro» verás «Retiro» y dentro «María García», «Juan Pérez»…; vacío, las etiquetas de participante quedan sueltas. Al cambiarla, las antiguas se quitan de los correos y se borran de Gmail.',
   printedLabel:
@@ -87,7 +90,7 @@ function showPrefixExample() {
  * @param {any} value
  */
 function describeDefault(key, value) {
-  if (key === 'labelsEnabled') return value ? 'activado' : 'desactivado';
+  if (key === 'labelsEnabled' || key === 'moveEnabled') return value ? 'activado' : 'desactivado';
   if (value === '' || value === null || value === undefined) return 'vacío';
   if (key === 'requestsPerSecond' && Number(value) === 0) return '0 (sin límite)';
   return String(value);
@@ -95,7 +98,7 @@ function describeDefault(key, value) {
 
 /** Shows "Por defecto: …" under every field (created once). */
 function showDefaults(defaults) {
-  for (const key of ['labelsEnabled', ...TEXT_FIELDS, ...NUMBER_FIELDS]) {
+  for (const key of ['labelsEnabled', 'moveEnabled', ...TEXT_FIELDS, ...NUMBER_FIELDS]) {
     const input = field(key);
     let hint = document.getElementById(`set-${key}-default`);
     if (!hint) {
@@ -124,6 +127,7 @@ function fill(data) {
   loaded = data;
   const { values } = data;
   field('labelsEnabled').checked = Boolean(values.labelsEnabled);
+  field('moveEnabled').checked = Boolean(values.moveEnabled);
   for (const key of TEXT_FIELDS) field(key).value = values[key] ?? '';
   for (const key of NUMBER_FIELDS) field(key).value = String(values[key] ?? '');
   $('#settings-demo').hidden = !data.demoMode;
@@ -179,7 +183,7 @@ async function authorizeGmail() {
 
 function collect() {
   /** @type {Record<string, unknown>} */
-  const values = { labelsEnabled: field('labelsEnabled').checked };
+  const values = { labelsEnabled: field('labelsEnabled').checked, moveEnabled: field('moveEnabled').checked };
   for (const key of TEXT_FIELDS) values[key] = field(key).value.trim();
   for (const key of NUMBER_FIELDS) values[key] = field(key).value.trim();
   return values;

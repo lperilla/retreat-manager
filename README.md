@@ -388,7 +388,7 @@ Las cartas que llegan con un PDF adjunto no se pueden incrustar en el paquete HT
 
 Opcional (`GMAIL_LABELS_ENABLED=true`, desactivado por defecto). La base de datos sigue siendo la fuente de verdad: la aplicación refleja en Gmail a quién pertenece cada correo y si ya se imprimió.
 
-- **Una etiqueta por participante**: por defecto solo el nombre (`María García`). Si quieres agruparlas, pon un prefijo opcional en `GMAIL_LABEL_PREFIX` (con `Retiro` quedan como `Retiro/María García`). Y una etiqueta **`Impreso`** (`GMAIL_PRINTED_LABEL`). Se reutilizan si ya existen (Gmail no distingue mayúsculas) y nunca se duplican, ni siquiera si otro proceso las crea a la vez.
+- **Una etiqueta por participante**: por defecto solo el nombre (`María García`). Si quieres agruparlas, pon un prefijo opcional en `GMAIL_LABEL_PREFIX` (con `Retiro` quedan como `Retiro/María García`). Y una etiqueta **`Impreso`** (`GMAIL_PRINTED_LABEL`). Las cartas **sin participante identificado** llevan **`Recibido`** (y **`Revisar`** si esperan a una persona); al asignarse se quitan ambas. Con `GMAIL_MOVE_ENABLED=true` las identificadas, además, salen de la bandeja de entrada (por defecto no se mueve nada; el etiquetado no depende de esta opción). Se reutilizan si ya existen (Gmail no distingue mayúsculas) y nunca se duplican, ni siquiera si otro proceso las crea a la vez.
 - **Etiqueta padre y subetiquetas**: si pones un prefijo (por ejemplo `Retiro`), la aplicación crea esa etiqueta en Gmail como **etiqueta padre** y cuelga de ella una **subetiqueta** por participante (`Retiro` → `María García`, `Juan Pérez`…). Si cambias o quitas el prefijo, las antiguas se borran y la etiqueta padre vieja también, siempre que se quede vacía.
 - **Impreso en verde**: la etiqueta de impresas se crea de color verde en Gmail (y si ya existía con otro color, se pone verde la primera vez que se usa).
 - **Renombrar**: si cambias el prefijo o el nombre de la etiqueta de impresas en Configuración, las etiquetas antiguas se quitan de los correos, se ponen las nuevas y las antiguas se **borran de Gmail** cuando ya nadie las usa. Solo se borran etiquetas que la propia aplicación había puesto.
@@ -622,6 +622,7 @@ Todas están en `.env.example`, comentadas.
 | `GMAIL_LABELS_ENABLED` | `false` | Activa las etiquetas de Gmail (pide el permiso `gmail.modify`). |
 | `GMAIL_LABEL_PREFIX` | vacío | Prefijo opcional de las etiquetas de participante (`Prefijo/Nombre`). Vacío = solo el nombre. |
 | `GMAIL_PRINTED_LABEL` | `Impreso` | Etiqueta que se añade a las cartas impresas. |
+| `GMAIL_MOVE_ENABLED` | `false` | Si es `true`, las cartas identificadas salen de la bandeja de entrada. No afecta al etiquetado. |
 | `EXPORT_DIR` | `./exports` | Carpeta de exportaciones. |
 | `CACHE_DIR` | `./cache` | Caché de adjuntos. |
 | `MAX_ATTACHMENT_MB` | `15` | Tamaño máximo de adjunto que se procesa. |
