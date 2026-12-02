@@ -2,7 +2,7 @@ import { AssignmentStatus } from '../constants.js';
 import { isLetterPrinted } from '../entities/PrintStatus.js';
 
 /** Status labels: every letter without an identified participant is "received"; one that needs a person is also "to review". */
-export const RECEIVED_LABEL = 'Recibido';
+export const RECEIVED_LABEL = 'Recibidos';
 export const REVIEW_LABEL = 'Revisar';
 
 /**
@@ -24,9 +24,9 @@ export function participantLabelName(prefix, participant) {
 
 /**
  * Labels a letter should carry in Gmail, from the local database (the source of truth).
- * - Identified participant(s): their labels, and neither "Recibido" nor "Revisar".
- * - Not identified: "Recibido", plus "Revisar" while the letter waits for a person (NEEDS_REVIEW);
- *   a letter staff marked as nobody's (UNASSIGNED) keeps only "Recibido".
+ * - Identified participant(s): their labels, and neither "Recibidos" nor "Revisar".
+ * - Not identified: "Recibidos", plus "Revisar" while the letter waits for a person (NEEDS_REVIEW);
+ *   a letter staff marked as nobody's (UNASSIGNED) keeps only "Recibidos".
  * The printed label requires every participant of the letter to have it printed.
  * `archive` (move out of the inbox) is independent of the labels: it only follows `moveEnabled`.
  * @param {{

@@ -10,7 +10,7 @@ const CHUNK = 100;
 const INBOX = 'INBOX';
 
 /**
- * Pushes to Gmail the labels each letter should carry (participant label or Recibido/Revisar, plus the printed label).
+ * Pushes to Gmail the labels each letter should carry (participant label or Recibidos/Revisar, plus the printed label).
  * Moving out of the inbox is optional (`moveEnabled`) and independent: it never changes which labels are applied.
  *
  * Idempotent: the local database decides what each message should have; `MailLabelState`
