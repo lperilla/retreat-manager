@@ -82,6 +82,19 @@ describe('decoding helpers', () => {
     assert.equal(decodeBody(undefined), '');
   });
 
+  it('reads UTF-8 bytes as UTF-8 even when a legacy charset is declared', () => {
+    const utf8 = b64url('Buenos días,\nAdjunto carta para Ángel Servera.');
+    for (const type of ['text/plain; charset="iso-8859-1"', 'text/plain; charset=us-ascii', 'text/plain; charset=windows-1252']) {
+      assert.equal(decodeBody(utf8, type), 'Buenos días,\nAdjunto carta para Ángel Servera.', type);
+    }
+  });
+
+  it('keeps real Latin-1 and plain ASCII with a legacy charset', () => {
+    const latin1 = Buffer.from('Buenos días, Ángel', 'latin1').toString('base64url');
+    assert.equal(decodeBody(latin1, 'text/plain; charset=us-ascii'), 'Buenos días, Ángel');
+    assert.equal(decodeBody(b64url('Hola'), 'text/plain; charset=iso-8859-1'), 'Hola');
+  });
+
   it('decodes numeric and named entities', () => {
     assert.equal(htmlToText('<p>Ni&ntilde;o &#128522; &#x00e1; &laquo;hola&raquo;</p>'), 'Niño 😊 á «hola»');
   });

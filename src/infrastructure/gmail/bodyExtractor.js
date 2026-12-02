@@ -39,8 +39,13 @@ function header(part, name) {
   return part.headers?.find((h) => h.name?.toLowerCase() === lower)?.value ?? '';
 }
 
+const NON_ASCII = /[^\x00-\x7f]/;
+
 /**
  * Decodes Gmail base64url data with the part's charset (UTF-8 by default).
+ * Some senders declare a legacy charset (iso-8859-1, us-ascii…) but write UTF-8 ("días" shows as
+ * "dÃ­as"). Text that is valid UTF-8 and has non-ASCII characters is almost never real Latin-1,
+ * so it is read as UTF-8 whatever the header says.
  * @param {string | undefined} data
  * @param {string} contentType
  * @returns {string}
@@ -49,6 +54,14 @@ export function decodeBody(data, contentType = '') {
   if (!data) return '';
   const bytes = Buffer.from(data.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
   const charset = /charset\s*=\s*"?([^";\s]+)"?/i.exec(contentType)?.[1]?.toLowerCase() ?? 'utf-8';
+  if (charset !== 'utf-8' && charset !== 'utf8') {
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      if (NON_ASCII.test(text)) return text;
+    } catch {
+      // Not UTF-8: fall through to the declared charset.
+    }
+  }
   try {
     return new TextDecoder(charset, { fatal: false }).decode(bytes);
   } catch {
