@@ -61,6 +61,48 @@ describe('SUBJECT_EXPLICIT', () => {
     assert.deepEqual(assign({ subject: 'RE: Fwd: carta para Ana', body: 'Mucha fuerza.' }).participantIds, ['ana-martin']);
   });
 
+  it('assigns a subject that is only the participant name, whatever its case', () => {
+    const people = [
+      createParticipant({ displayName: 'JAIME SOBEJANO DE PABLO' }),
+      createParticipant({ displayName: 'Ana Ruiz' }),
+    ];
+    for (const subject of ['Jaime Sobejano de Pablo', 'jaime sobejano de pablo', 'JAIME SOBEJANO DE PABLO.', 'RE: Jaime Sobejano de Pablo']) {
+      const result = strategy.assign({ subject, body: 'Querido hijo, te queremos mucho.\nMamá' }, people);
+      assert.equal(result.status, AssignmentStatus.ASSIGNED, subject);
+      assert.deepEqual(result.participantIds, ['jaime-sobejano-de-pablo'], subject);
+      assert.equal(result.signal, SignalType.SUBJECT_EXPLICIT);
+    }
+  });
+
+  it('assigns a subject with several names, and sends a shared first name to review', () => {
+    assert.deepEqual(assign({ subject: 'Juan Pérez y Ana Martín', body: 'Mucha fuerza.' }).participantIds.toSorted(), ['ana-martin', 'juan-perez']);
+    const shared = assign({ subject: 'María', body: 'Mucha fuerza.' });
+    assert.equal(shared.status, AssignmentStatus.NEEDS_REVIEW);
+    assert.deepEqual(shared.suggestedParticipantIds, ['maria-garcia', 'maria-lopez']);
+  });
+
+  it('does not treat a subject that merely starts with a name as a recipient', () => {
+    for (const subject of ['Juan Pérez nos escribió una carta', 'Ana Martín cumple años', 'Novedades de Pedro Sánchez']) {
+      const result = assign({ subject, body: 'Mucha fuerza a todo el grupo.' });
+      assert.equal(result.status, AssignmentStatus.NEEDS_REVIEW, subject);
+      assert.deepEqual(result.participantIds, [], subject);
+    }
+  });
+
+  it('recognises "Carta a", "Mensaje a", "Saludos a", "Dedicada a" and "Estimado" in the subject', () => {
+    for (const subject of ['Carta a Pedro Sánchez', 'Carta a mi hijo Pedro Sánchez', 'Mensaje a Pedro Sánchez', 'Saludos a Pedro Sánchez', 'Dedicada a Pedro Sánchez', 'Estimado Pedro Sánchez']) {
+      const result = assign({ subject, body: 'Mucha fuerza.' });
+      assert.deepEqual(result.participantIds, ['pedro-sanchez'], subject);
+      assert.equal(result.signal, SignalType.SUBJECT_EXPLICIT, subject);
+    }
+  });
+
+  it('does not take a bare "a" before a name as a recipient', () => {
+    const result = assign({ subject: 'Voy a Pedro Sánchez mañana', body: 'Mucha fuerza a todo el grupo.' });
+    assert.equal(result.status, AssignmentStatus.NEEDS_REVIEW);
+    assert.deepEqual(result.participantIds, []);
+  });
+
   it('ignores "para" not followed by a participant name', () => {
     const result = assign({ subject: 'Un regalo para todos', body: 'Mucha fuerza a todo el grupo, os pensamos.' });
     assert.equal(result.status, AssignmentStatus.NEEDS_REVIEW);
@@ -107,6 +149,13 @@ describe('BODY_EXPLICIT', () => {
     assert.deepEqual(inside.participantIds, ['juan-perez']);
   });
 
+  it('recognises "Carta a X:" and "Saludos a X:" in the body', () => {
+    for (const greeting of ['Carta a Pedro Sánchez:', 'Saludos a Pedro Sánchez,', 'Dedicada a Pedro Sánchez:']) {
+      const result = assign({ subject: 'Ánimo', body: `${greeting}\nTe queremos.` });
+      assert.deepEqual(result.participantIds, ['pedro-sanchez'], greeting);
+    }
+  });
+
   it('honours a custom BODY_SCAN_CHARS', () => {
     const narrow = new ContentAssignmentStrategy({ bodyScanChars: 10 });
     const result = narrow.assign({ subject: 'Ánimo', body: 'Te escribimos hoy.\nQuerido Juan:\nÁnimo.' }, PARTICIPANTS);
@@ -129,6 +178,12 @@ describe('ambiguity', () => {
 
   it('is resolved when the subject names one of the candidates explicitly', () => {
     const result = assign({ subject: 'Carta para María García', body: 'Querida María:\nTe mandamos mucha fuerza.' });
+    assert.equal(result.status, AssignmentStatus.ASSIGNED);
+    assert.deepEqual(result.participantIds, ['maria-garcia']);
+  });
+
+  it('is resolved when the body names one candidate in full after an ambiguous subject', () => {
+    const result = assign({ subject: 'Carta para María', body: 'Querida María García:\nTe mandamos mucha fuerza.' });
     assert.equal(result.status, AssignmentStatus.ASSIGNED);
     assert.deepEqual(result.participantIds, ['maria-garcia']);
   });

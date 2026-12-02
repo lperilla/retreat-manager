@@ -83,17 +83,23 @@ const FILLER_WORDS = new Set([
   'sobrino', 'sobrina', 'primo', 'prima', 'ahijado', 'ahijada',
 ]);
 
+/** Phrases that address a letter without "para": "Carta a X", "Saludos a X", "Mensaje a X". */
+const ADDRESSED_TO = /\b(?:carta|cartas|mensaje|saludos|dedicad[oa])[ \t]+(?:a|para)\b[ \t]*:?[ \t]*/gu;
+
 const SUBJECT_TRIGGERS = Object.freeze([
   // "Carta para X", "Para: X", "[Para: X]", "para X"
   /\b(?:carta[ \t]+)?para\b[ \t]*:?[ \t]*/gu,
-  // "Querido X", "Mi querida X", "Hola querido X"
-  /\b(?:hola[ \t]*,?[ \t]+)?(?:mi[ \t]+)?(?:querid[oa]s?|queridisim[oa]s?)[ \t]+/gu,
+  // "Carta a X", "Mensaje a/para X", "Saludos a X", "Dedicada a X"
+  ADDRESSED_TO,
+  // "Querido X", "Mi querida X", "Hola querido X", "Estimado X"
+  /\b(?:hola[ \t]*,?[ \t]+)?(?:mi[ \t]+)?(?:querid[oa]s?|queridisim[oa]s?|estimad[oa]s?)[ \t]+/gu,
   // "Hola X"
   /\bhola[ \t]*,?[ \t]*/gu,
 ]);
 
 const BODY_TRIGGERS = Object.freeze([
   /\bcarta[ \t]+para\b[ \t]*:?[ \t]*/gu,
+  ADDRESSED_TO,
   /\bpara[ \t]*:[ \t]*/gu,
   /\b(?:hola[ \t]*,?[ \t]+)?(?:mi[ \t]+)?(?:querid[oa]s?|queridisim[oa]s?)[ \t]+/gu,
   /\bhola[ \t]*,?[ \t]*/gu,
@@ -104,6 +110,8 @@ const GREETING_PREFIX =
   /^(?:(?:hola|querid[oa]s?|queridisim[oa]s?|mi|mis|estimad[oa]s?|buen[oa]s|dias|tardes|noches|para)[ \t,]+)*/u;
 /** A salutation line ends in a colon or comma (optionally followed by emojis/punctuation). */
 const SALUTATION_END = /^[ \t]*[:,][^\p{L}\p{N}]*$/u;
+/** What may follow a name-only subject: nothing but punctuation and spaces. */
+const NAME_ONLY_REMAINDER = /^[\s.,:;!¡?¿]*$/u;
 const NAME_SEPARATOR = /^[ \t]*(?:,[ \t]*(?:y[ \t]+|e[ \t]+)?|y[ \t]+|e[ \t]+|&[ \t]*)/u;
 
 // ---------------------------------------------------------------------------
@@ -338,6 +346,20 @@ function extractTriggered(ctx) {
 }
 
 /**
+ * A subject that is only the name(s) of participants, with no trigger ("Jaime Sobejano de Pablo",
+ * "Ana y Luis"). The whole subject must be the name chain; any other word means it is not one.
+ * @param {ExtractionContext} ctx
+ * @returns {AssignmentSignal[]}
+ */
+function extractNameOnlySubject(ctx) {
+  const { normalized, index } = ctx;
+  const chain = matchNameChain(normalized, 0, index);
+  if (chain.length === 0) return [];
+  if (!NAME_ONLY_REMAINDER.test(normalized.slice(chain[chain.length - 1].end))) return [];
+  return signalsFromChain({ ...ctx, chain, spanStart: 0, signal: SignalType.SUBJECT_EXPLICIT, source: 'subject' });
+}
+
+/**
  * Salutation lines inside the scan window: "Juan:", "Buenos días Pedro,", "Juan y Ana:".
  * @param {ExtractionContext & { limit: number }} ctx
  * @returns {{ signals: AssignmentSignal[], spans: Array<[number, number]> }}
@@ -437,12 +459,14 @@ function resolveAmbiguousGroups(signals) {
     groups.set(signal.groupId, members);
   }
   const drop = new Set();
+  const resolved = new Set();
   for (const members of groups.values()) {
     const confirmedIds = new Set(members.filter((s) => confirmed.has(s.participantId)).map((s) => s.participantId));
     if (confirmedIds.size !== 1) continue;
-    for (const member of members) if (!confirmedIds.has(member.participantId)) drop.add(member);
+    for (const member of members) (confirmedIds.has(member.participantId) ? resolved : drop).add(member);
   }
-  return signals.filter((signal) => !drop.has(signal));
+  // The surviving signal of a resolved occurrence is no longer ambiguous.
+  return signals.filter((signal) => !drop.has(signal)).map((signal) => (resolved.has(signal) ? { ...signal, ambiguous: false } : signal));
 }
 
 /**
@@ -669,16 +693,15 @@ export class ContentAssignmentStrategy {
 
     const subjectText = stripSubjectPrefixes(subject);
     const subjectNorm = normalizeWithMap(subjectText, { keepNewlines: false });
-    const subjectSignals = extractTriggered({
-      normalized: subjectNorm.text,
-      map: subjectNorm.map,
-      original: subjectText,
-      index,
+    const subjectContext = { normalized: subjectNorm.text, map: subjectNorm.map, original: subjectText, index };
+    const triggeredSubject = extractTriggered({
+      ...subjectContext,
       triggers: SUBJECT_TRIGGERS,
       signal: SignalType.SUBJECT_EXPLICIT,
       limit: Number.POSITIVE_INFINITY,
       source: 'subject',
     }).signals;
+    const subjectSignals = triggeredSubject.length > 0 ? triggeredSubject : extractNameOnlySubject(subjectContext);
 
     const bodyText = cleanForAnalysis({ body, from });
     const bodyNorm = normalizeWithMap(bodyText, { keepNewlines: true });
