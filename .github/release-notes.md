@@ -1,9 +1,10 @@
 ## Novedades
 
-- **Base de datos más segura:** los datos del retiro se guardan ahora en una base SQLite local. Cada cambio se escribe al instante, sin reescribir todo el archivo, y es más difícil perder datos si el ordenador se apaga de golpe.
-- **Migración automática:** al abrir la versión nueva, los datos de la versión anterior se importan solos y se verifican. Los archivos antiguos se conservan.
-- **Copia de seguridad, restauración y exportación a JSON** desde la línea de comandos (`npm run db:tools`).
-- **Lectura de cartas más rápida:** el panel y los listados cargan mucho más ágiles cuando hay muchas cartas.
+- **Mejor identificación del destinatario de las cartas:**
+  - Un asunto que es solo el nombre del participante («Jaime Sobejano de Pablo») ahora asigna la carta, con cualquier combinación de mayúsculas y tildes.
+  - Se reconocen más fórmulas en el asunto y en el cuerpo: «Carta a…», «Mensaje a…», «Saludos a…», «Dedicada a…» y «Estimado/a…».
+  - Si el asunto es ambiguo («Carta para Juan», con dos Juan) y el cuerpo nombra a uno completo («Querido Juan Pérez:»), la carta se asigna a ese.
+- Si un nombre sigue siendo dudoso, la carta va a «Por revisar» con los candidatos sugeridos, como hasta ahora.
 
 ## Qué descargar
 
@@ -30,8 +31,9 @@ Solo se instala en **un ordenador, el servidor**. Los demás entran con el naveg
 
 ## Estado de esta versión
 
-- Probado con la batería de tests automáticos y comprobado que Electron incluye SQLite.
-- Pendiente de probar a mano: instalación y migración en Windows y en Linux, y la vista previa de las tarjetas en la app de escritorio.
+- Probado con la batería de tests automáticos.
+- Las cartas que ya estaban sincronizadas no se reasignan solas: siguen donde estaban hasta que se recalcule su asignación.
+- Pendiente de probar a mano: instalación en Windows y en Linux.
 
 ## Comprobar la descarga (SHA-256)
 
