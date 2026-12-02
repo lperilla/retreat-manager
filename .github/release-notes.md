@@ -1,10 +1,8 @@
 ## Novedades
 
-- **Mejor identificación del destinatario de las cartas:**
-  - Un asunto que es solo el nombre del participante («Jaime Sobejano de Pablo») ahora asigna la carta, con cualquier combinación de mayúsculas y tildes.
-  - Se reconocen más fórmulas en el asunto y en el cuerpo: «Carta a…», «Mensaje a…», «Saludos a…», «Dedicada a…» y «Estimado/a…».
-  - Si el asunto es ambiguo («Carta para Juan», con dos Juan) y el cuerpo nombra a uno completo («Querido Juan Pérez:»), la carta se asigna a ese.
-- Si un nombre sigue siendo dudoso, la carta va a «Por revisar» con los candidatos sugeridos, como hasta ahora.
+- **Tildes y eñes correctas en las cartas:** algunos correos declaran una codificación antigua pero escriben en UTF-8, y el texto salía roto («dÃ­as», «Ãngel»). Ahora se leen bien.
+- **Impresión con letra clara:** las cartas que no traen fuente propia se imprimen en sans-serif (Arial), como se ven en Gmail. Si el correo trae su propia fuente o color, también si está definida en el cuerpo del mensaje, se respeta.
+- **Etiqueta de Gmail `Recibidos`:** la etiqueta de las cartas sin participante identificado pasa de `Recibido` a `Recibidos`. Solo aplica si tienes activadas las etiquetas de Gmail.
 
 ## Qué descargar
 
@@ -32,7 +30,8 @@ Solo se instala en **un ordenador, el servidor**. Los demás entran con el naveg
 ## Estado de esta versión
 
 - Probado con la batería de tests automáticos.
-- Las cartas que ya estaban sincronizadas no se reasignan solas: siguen donde estaban hasta que se recalcule su asignación.
+- Las cartas que ya estaban sincronizadas con el texto roto no se corrigen solas: la sincronización no vuelve a descargar mensajes ya conocidos.
+- Sin comprobar con un Gmail real que acepta una etiqueta de usuario llamada `Recibidos`; si falla, el error queda guardado y se reintenta en cada sincronización.
 - Pendiente de probar a mano: instalación en Windows y en Linux.
 
 ## Comprobar la descarga (SHA-256)
