@@ -15,11 +15,18 @@ export const GMAIL_SCOPES = Object.freeze(['https://www.googleapis.com/auth/gmai
 export const GMAIL_LABEL_SCOPES = Object.freeze(['https://www.googleapis.com/auth/gmail.modify']);
 
 /**
- * @param {{ labels?: boolean }} [options]
+ * Scope requested only when the letter counts spreadsheet is enabled (LETTER_SHEET_ENABLED):
+ * access limited to the files this app creates in Drive, never the rest of the Drive.
+ */
+export const LETTER_SHEET_SCOPES = Object.freeze(['https://www.googleapis.com/auth/drive.file']);
+
+/**
+ * Scopes of the single Google authorization (token.json): Gmail, plus the optional features.
+ * @param {{ labels?: boolean, sheet?: boolean }} [options]
  * @returns {readonly string[]}
  */
-export function gmailScopesFor({ labels = false } = {}) {
-  return labels ? GMAIL_LABEL_SCOPES : GMAIL_SCOPES;
+export function gmailScopesFor({ labels = false, sheet = false } = {}) {
+  return [...(labels ? GMAIL_LABEL_SCOPES : GMAIL_SCOPES), ...(sheet ? LETTER_SHEET_SCOPES : [])];
 }
 
 /**
@@ -100,9 +107,10 @@ export async function writeTokenFile(tokenPath, tokens) {
  *   tokenPath: string,
  *   logger: import('../../application/ports/LoggerPort.js').LoggerPort,
  *   labels?: boolean,
+ *   sheet?: boolean,
  * }} options
  */
-export async function loadAuthorizedClient({ credentialsPath, tokenPath, logger, labels = false }) {
+export async function loadAuthorizedClient({ credentialsPath, tokenPath, logger, labels = false, sheet = false }) {
   const secrets = await readClientSecrets(credentialsPath);
   let tokens;
   try {
@@ -117,13 +125,16 @@ export async function loadAuthorizedClient({ credentialsPath, tokenPath, logger,
     throw notConfigured('token.json has no tokens; run "npm run auth" again', { file: tokenPath });
   }
   const scopes = String(tokens.scope ?? GMAIL_SCOPES[0]).split(/\s+/).filter(Boolean);
-  const allowed = gmailScopesFor({ labels });
+  const allowed = gmailScopesFor({ labels, sheet });
   const unexpected = scopes.filter((scope) => !allowed.includes(scope));
   if (unexpected.length > 0) {
     logger.warn({ unexpected }, `token.json grants more scopes than ${allowed[0].split('/').pop()}; re-run "npm run auth" to reduce them`);
   }
   if (labels && !scopes.includes(GMAIL_LABEL_SCOPES[0])) {
     logger.warn('Gmail labels are enabled but token.json lacks the gmail.modify scope; run "npm run auth" again to grant it');
+  }
+  if (sheet && !scopes.includes(LETTER_SHEET_SCOPES[0])) {
+    logger.warn('The letter counts spreadsheet is enabled but token.json lacks the drive.file scope; run "npm run auth" again to grant it');
   }
 
   const client = new OAuth2(secrets.clientId, secrets.clientSecret);

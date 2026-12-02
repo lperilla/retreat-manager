@@ -1,5 +1,5 @@
 /**
- * `npm run auth`: OAuth consent flow (gmail.readonly, or gmail.modify when GMAIL_LABELS_ENABLED=true). Writes token.json.
+ * `npm run auth`: OAuth consent flow (gmail.readonly, or gmail.modify when GMAIL_LABELS_ENABLED=true; plus drive.file when LETTER_SHEET_ENABLED=true). Writes token.json.
  * Requires credentials.json (Google Cloud → OAuth client ID → Desktop app).
  */
 import { describeError } from '../application/services/errorDescription.js';
@@ -18,8 +18,9 @@ async function main() {
   }
 
   const oauthClient = new OAuth2(secrets.clientId, secrets.clientSecret);
-  // Read-only by default; gmail.modify (read + labels) only when label sync is enabled.
-  const scopes = gmailScopesFor({ labels: config.gmail.labels.enabled });
+  // Read-only by default; gmail.modify (read + labels) only when label sync is enabled, and
+  // drive.file (files created by this app) only when the letter counts spreadsheet is enabled.
+  const scopes = gmailScopesFor({ labels: config.gmail.labels.enabled, sheet: config.letterSheet.enabled });
   process.stdout.write(`Requesting access with scope: ${scopes.join(' ')}\n`);
 
   const { code, codeVerifier, redirectUri } = await runLoopbackAuthorization({

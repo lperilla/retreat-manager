@@ -12,5 +12,6 @@ export { MarkLettersSeenUseCase } from './MarkLettersSeenUseCase.js';
 export { RecomputeAssignmentsUseCase } from './RecomputeAssignmentsUseCase.js';
 export { GetAttachmentUseCase, ATTACHMENT_VARIANTS } from './GetAttachmentUseCase.js';
 export { SyncMailLabelsUseCase } from './SyncMailLabelsUseCase.js';
+export { PublishLetterCountsUseCase } from './PublishLetterCountsUseCase.js';
 export { GetLetterStatsUseCase } from './GetLetterStatsUseCase.js';
 export { ListMailUseCase } from './ListMailUseCase.js';

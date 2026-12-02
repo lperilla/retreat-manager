@@ -83,6 +83,14 @@ describe('OAuth client', () => {
     assert.deepEqual([...gmailScopesFor({ labels: true })], ['https://www.googleapis.com/auth/gmail.modify']);
   });
 
+  it('adds drive.file (files created by the app only) when the letter counts spreadsheet is enabled', () => {
+    assert.deepEqual([...gmailScopesFor({ sheet: true })], [...GMAIL_SCOPES, 'https://www.googleapis.com/auth/drive.file']);
+    assert.deepEqual(
+      [...gmailScopesFor({ labels: true, sheet: true })],
+      ['https://www.googleapis.com/auth/gmail.modify', 'https://www.googleapis.com/auth/drive.file'],
+    );
+  });
+
   it('reports MAIL_SOURCE_NOT_CONFIGURED for missing or invalid credentials and tokens', async () => {
     await assert.rejects(readClientSecrets(join(directory, 'nope.json')), { code: 'MAIL_SOURCE_NOT_CONFIGURED' });
     const bad = join(directory, 'bad.json');

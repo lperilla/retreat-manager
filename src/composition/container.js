@@ -21,6 +21,7 @@ import {
   MailSourcePort,
   ParticipantRepositoryPort,
   PrintStatusRepositoryPort,
+  SpreadsheetPublisherPort,
   SyncStateRepositoryPort,
 } from '../application/ports/index.js';
 import {
@@ -34,6 +35,7 @@ import {
   ListMailUseCase,
   MarkLettersSeenUseCase,
   PreparePrintViewUseCase,
+  PublishLetterCountsUseCase,
   RecomputeAssignmentsUseCase,
   ReviewAssignmentUseCase,
   SearchRawLettersUseCase,
@@ -42,6 +44,7 @@ import {
   UpdatePrintStatusUseCase,
 } from '../application/use-cases/index.js';
 import { MailChangeRecorder } from '../application/services/MailChangeRecorder.js';
+import { describeError } from '../application/services/errorDescription.js';
 import { AppError } from '../domain/errors.js';
 import { ContentAssignmentStrategy } from '../domain/services/assignment.js';
 import { AttachmentProcessor } from '../infrastructure/attachments/AttachmentProcessor.js';
@@ -169,6 +172,8 @@ export function registerMailSourceFactory(kind, factory) {
  * @property {import('../application/ports/ClockPort.js').ClockPort} [clock]
  * @property {() => string} [idGenerator]
  * @property {import('../application/ports/MailSourcePort.js').MailSourcePort} [mailSource]
+ * @property {import('../application/ports/SpreadsheetPublisherPort.js').SpreadsheetPublisherPort | null} [sheetPublisher]
+ *           Letter counts spreadsheet adapter; only used when LETTER_SHEET_ENABLED=true. Omitted = taken from the mail source.
  * @property {import('../application/ports/MailLabelPort.js').MailLabelPort | null} [labelPort]
  *           Gmail label adapter; only used when GMAIL_LABELS_ENABLED=true. Omitted = taken from the mail source.
  * @property {PersistenceAdapters} [persistence]
@@ -306,6 +311,19 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
     printedLabel: config.gmail.labels.printedLabel,
     moveEnabled: config.gmail.labels.moveEnabled,
   });
+  // Letter counts spreadsheet (opt-in, like the labels: it needs its own Google permission).
+  const sheetPublisherCandidate = config.letterSheet.enabled ? (overrides.sheetPublisher ?? /** @type {any} */ (mailSource).letterSheetPublisher ?? null) : null;
+  const sheetPublisher = sheetPublisherCandidate ? SpreadsheetPublisherPort.assert(sheetPublisherCandidate) : null;
+  if (config.letterSheet.enabled && !sheetPublisher) {
+    logger.warn('LETTER_SHEET_ENABLED is set but the mail source cannot publish a spreadsheet (demo mode?); the letter counts sheet is off');
+  }
+  const publishLetterCounts = new PublishLetterCountsUseCase({
+    letterStore,
+    participantRepository,
+    printStatusRepository,
+    publisher: sheetPublisher,
+    clock,
+  });
   const changes = new MailChangeRecorder({ auditLog: auditLogRepository, labelSync: syncMailLabels, clock, idGenerator, logger });
 
   const preparePrintView = new PreparePrintViewUseCase({
@@ -353,6 +371,7 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
       changes,
     }),
     syncMailLabels,
+    publishLetterCounts,
     getLetterStats: new GetLetterStatsUseCase({ letterStore, clock, timeZone: config.timeZone }),
     listMail: new ListMailUseCase({
       letterStore,
@@ -378,8 +397,15 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
       lockTtlSeconds: config.sync.lockTtlSeconds,
       selectionKey: mailSelectionKey(config),
       activeRetreat,
-      // After each sync, new and re-assigned letters get their Gmail labels (only the differences).
-      onSynced: syncMailLabels.enabled ? () => syncMailLabels.execute({ actor: 'sync' }).then(() => undefined) : null,
+      // After each sync, new and re-assigned letters get their Gmail labels (only the differences)
+      // and the letter counts spreadsheet is updated. Each step fails on its own.
+      onSynced: afterSync(
+        [
+          syncMailLabels.enabled && (() => syncMailLabels.execute({ actor: 'sync' })),
+          publishLetterCounts.enabled && (() => publishLetterCounts.execute()),
+        ],
+        logger,
+      ),
     }),
     getSyncStatus: new GetSyncStatusUseCase({
       syncStateRepository,
@@ -412,6 +438,10 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
         await purgeData({ persistence, directories: [config.cacheDir, config.exportDir], projectRoot: config.projectRoot });
         await accommodation.deleteRetreatData(retreatId);
         await participantRecords.deleteByRetreat(retreatId);
+        // The online spreadsheet must not keep the participants' names either.
+        if (publishLetterCounts.enabled) {
+          await publishLetterCounts.clear().catch((error) => logger.warn({ err: describeError(error) }, 'The letter counts spreadsheet could not be emptied; delete it from Drive'));
+        }
       },
       countLetters: async () => (await letterStore.findAll({ includeDeleted: true })).length,
       clock,
@@ -462,6 +492,27 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
       await persistence.close();
     },
   });
+}
+
+/**
+ * Combines the optional follow-up steps of a sync into one callback; null when there are none.
+ * A failing step is logged and never stops the next one.
+ * @param {Array<false | null | undefined | (() => Promise<unknown>)>} steps
+ * @param {import('../application/ports/LoggerPort.js').LoggerPort} logger
+ * @returns {(() => Promise<void>) | null}
+ */
+function afterSync(steps, logger) {
+  const enabled = steps.filter((step) => typeof step === 'function');
+  if (enabled.length === 0) return null;
+  return async () => {
+    for (const step of enabled) {
+      try {
+        await step();
+      } catch (error) {
+        logger.warn({ err: describeError(error) }, 'Post-sync step failed');
+      }
+    }
+  };
 }
 
 /**

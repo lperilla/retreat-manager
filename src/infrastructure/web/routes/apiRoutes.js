@@ -8,6 +8,7 @@ import { normalizeActor } from '../../../application/services/MailChangeRecorder
 import { loadConfig } from '../../../composition/config.js';
 import { AppError } from '../../../domain/errors.js';
 import { startGmailAuthorization } from '../../gmail/authorizeGmail.js';
+import { GMAIL_LABEL_SCOPES, LETTER_SHEET_SCOPES } from '../../gmail/oauthClient.js';
 import { openBrowser } from '../../gmail/openBrowser.js';
 import { isServerComputer, requireServerComputer } from '../middleware/serverOnly.js';
 import {
@@ -171,9 +172,12 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
   const settingsView = async (/** @type {import('express').Request} */ req) => {
     const config = runtime.config;
     let tokenHasLabelScope = null;
+    let tokenHasSheetScope = null;
     try {
       const token = JSON.parse(await readFile(config.gmail.tokenPath, 'utf8'));
-      tokenHasLabelScope = String(token.scope ?? '').split(/\s+/).includes('https://www.googleapis.com/auth/gmail.modify');
+      const granted = String(token.scope ?? '').split(/\s+/);
+      tokenHasLabelScope = granted.includes(GMAIL_LABEL_SCOPES[0]);
+      tokenHasSheetScope = granted.includes(LETTER_SHEET_SCOPES[0]);
     } catch {
       // No token yet (demo or not authorized): nothing to report.
     }
@@ -190,6 +194,8 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
       canRestart: runtime.canRestart,
       demoMode,
       tokenHasLabelScope,
+      tokenHasSheetScope,
+      letterSheet: (await runtime.containerOrNull?.useCases.publishLetterCounts.status()) ?? { enabled: false, url: null, lastPublishedAt: null, lastError: null },
       canAuthorizeHere: !demoMode,
       authorizing: authorization !== null,
     };
@@ -257,6 +263,7 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
         requestsPerSecond: validated.gmail.requestsPerSecond,
         labels: validated.gmail.labels,
       }),
+      letterSheet: Object.freeze({ ...current.letterSheet, enabled: validated.letterSheet.enabled }),
       sync: Object.freeze({ ...current.sync, intervalMinutes: validated.sync.intervalMinutes }),
     });
     const { reloaded } = await runtime.reload(next);
@@ -275,7 +282,18 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
         .then((summary) => runtime.logger.info({ applied: summary.applied, deletedLabels: summary.deletedLabels }, 'Gmail labels updated after a settings change'))
         .catch((error) => runtime.logger.warn({ err: describeError(error) }, 'Gmail labels not updated after a settings change'));
     }
+    // Just enabled: the first publication creates the spreadsheet without waiting for the next sync.
+    if (reloaded && !current.letterSheet.enabled && next.letterSheet.enabled) {
+      runtime.container.useCases.publishLetterCounts
+        .execute()
+        .catch((error) => runtime.logger.warn({ err: describeError(error) }, 'Letter counts spreadsheet not published after a settings change'));
+    }
     res.json({ ...(await settingsView(req)), reloaded, labelsUpdating });
+  });
+
+  // Letter counts spreadsheet: publish now (otherwise it follows each automatic search).
+  router.post('/letter-sheet/publish', limiters.sync, async (_req, res) => {
+    res.json(await useCases().publishLetterCounts.execute());
   });
 
   // Mailbox: letters with labels, print state and Gmail trace --------------------

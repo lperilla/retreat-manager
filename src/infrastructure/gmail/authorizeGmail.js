@@ -26,7 +26,7 @@ export async function startGmailAuthorization({ config, openUrl }) {
   // googleapis is large: loaded only when someone authorizes.
   const { OAuth2 } = await import('./googleClient.js');
   const oauthClient = new OAuth2(secrets.clientId, secrets.clientSecret);
-  const scopes = gmailScopesFor({ labels: config.gmail.labels.enabled });
+  const scopes = gmailScopesFor({ labels: config.gmail.labels.enabled, sheet: config.letterSheet.enabled });
 
   /** @type {(url: string) => void} */
   let urlReady = () => {};

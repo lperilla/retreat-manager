@@ -44,6 +44,13 @@ export class GmailMailSource {
    */
   labelPort = null;
 
+  /**
+   * Letter counts spreadsheet sharing this Google authorization; set by createGmailMailSource
+   * only when LETTER_SHEET_ENABLED.
+   * @type {import('../../application/ports/SpreadsheetPublisherPort.js').SpreadsheetPublisherPort | null}
+   */
+  letterSheetPublisher = null;
+
   /** @type {GmailClient} */
   #gmail;
   #query;

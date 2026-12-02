@@ -10,6 +10,7 @@ export { ExportStoragePort } from './ExportStoragePort.js';
 export { AttachmentProcessorPort } from './AttachmentProcessorPort.js';
 export { AttachmentSourcePort } from './AttachmentSourcePort.js';
 export { MailLabelPort } from './MailLabelPort.js';
+export { SpreadsheetPublisherPort } from './SpreadsheetPublisherPort.js';
 export { LabelStateRepositoryPort } from './LabelStateRepositoryPort.js';
 export { AuditLogRepositoryPort } from './AuditLogRepositoryPort.js';
 export { LoggerPort } from './LoggerPort.js';

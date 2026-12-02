@@ -349,7 +349,7 @@
             <div class="form-text">Quita de la bandeja de entrada los correos ya asignados a un participante. Las etiquetas se ponen igualmente aunque esté desactivado.</div>
           </div>
           <div class="alert alert-warning" id="settings-scope" role="alert" hidden>
-            <p class="mb-2">El acceso actual a Gmail es <strong>solo de lectura</strong>: para poner etiquetas hace falta tu permiso.</p>
+            <p class="mb-2">Para las funciones activadas (etiquetas de Gmail u hoja de Drive) falta un <strong>permiso de tu cuenta de Google</strong>.</p>
             <button type="button" class="btn btn-sm btn-warning" id="settings-authorize">Conceder permiso</button>
             <p class="small mb-0 mt-2" id="settings-authorize-status" role="status" aria-live="polite"></p>
           </div>
@@ -367,6 +367,20 @@
               <label class="form-label" for="set-printedLabel">Etiqueta de cartas impresas</label>
               <input type="text" class="form-control" id="set-printedLabel" maxlength="100" autocomplete="off">
             </div>
+          </div>
+
+          <h2 class="h5">Hoja de cartas en Google Drive</h2>
+          <p class="text-body-secondary small">Una hoja de Google con las cartas recibidas e impresas por participante (solo números), para quien no deba entrar en la aplicación. Se actualiza tras cada búsqueda automática de cartas.</p>
+          <div class="mb-4">
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="set-letterSheetEnabled">
+            <label class="form-check-label" for="set-letterSheetEnabled">Actualizar una hoja de Google Drive</label>
+            <div class="form-text">Necesita permiso para crear archivos en Drive y la API de Google Sheets activada: tras activarlo y guardar, pulsa «Conceder permiso».</div>
+          </div>
+          <div id="settings-sheet" hidden>
+            <p class="small mb-2" id="settings-sheet-info" role="status"></p>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="settings-sheet-publish">Actualizar ahora</button>
+          </div>
           </div>
 
           <h2 class="h5">Qué correos se leen</h2>

@@ -9,11 +9,13 @@ import { $, h, withBusy } from './dom.js';
 import { state } from './state.js';
 import { confirmDialog, toast, toastError } from './ui.js';
 
+const SWITCH_FIELDS = ['labelsEnabled', 'moveEnabled', 'letterSheetEnabled'];
 const TEXT_FIELDS = ['labelPrefix', 'printedLabel', 'query', 'startDate', 'labelId'];
 const NUMBER_FIELDS = ['requestsPerSecond', 'concurrency', 'syncIntervalMinutes'];
 const FIELD_NAMES = {
   labelsEnabled: 'Activar etiquetas de Gmail',
   moveEnabled: 'Mover a su etiqueta los correos identificados',
+  letterSheetEnabled: 'Actualizar una hoja de Google Drive',
   labelPrefix: 'Etiqueta padre de los participantes',
   printedLabel: 'Etiqueta de cartas impresas',
   query: 'Búsqueda de Gmail',
@@ -33,6 +35,8 @@ const HELP = {
     'Qué es: un interruptor general. Qué hace: si está activado, la aplicación crea en Gmail una etiqueta por participante y la pone en sus correos; también pone la etiqueta de «impresas» cuando se imprimen. Para qué sirve: poder ver y filtrar las cartas directamente en Gmail. Necesita un permiso más amplio de Gmail: tras activarlo y guardar, pulsa «Conceder permiso» (aparece en esta pantalla).',
   moveEnabled:
     'Qué es: un interruptor independiente de las etiquetas. Qué hace: si está activado, los correos asignados a un participante salen de la bandeja de entrada de Gmail (quedan bajo su etiqueta). Los que siguen pendientes (Recibidos + Revisar) no se mueven. Si está desactivado, los correos no se mueven, pero se etiquetan igual. Al desactivarlo no se devuelven a la bandeja los ya movidos.',
+  letterSheetEnabled:
+    'Qué es: un interruptor. Qué hace: si está activado, tras cada búsqueda automática de cartas la aplicación actualiza una hoja de Google que ella misma crea en tu Drive, con las cartas recibidas e impresas de cada participante (solo nombre y números). Para qué sirve: que otras personas vean cómo va el retiro sin entrar en la aplicación; la hoja se comparte desde Drive. Necesita un permiso de Google (botón «Conceder permiso») y la API de Google Sheets activada.',
   labelPrefix:
     'Qué es: la etiqueta padre bajo la que se agrupan todas las etiquetas de participante. Qué hace: la aplicación crea esa etiqueta en Gmail y cuelga de ella una etiqueta por participante, como una carpeta. Ejemplo: con «Retiro» verás «Retiro» y dentro «María García», «Juan Pérez»…; vacío, las etiquetas de participante quedan sueltas. Al cambiarla, las antiguas se quitan de los correos y se borran de Gmail.',
   printedLabel:
@@ -90,7 +94,7 @@ function showPrefixExample() {
  * @param {any} value
  */
 function describeDefault(key, value) {
-  if (key === 'labelsEnabled' || key === 'moveEnabled') return value ? 'activado' : 'desactivado';
+  if (typeof value === 'boolean') return value ? 'activado' : 'desactivado';
   if (value === '' || value === null || value === undefined) return 'vacío';
   if (key === 'requestsPerSecond' && Number(value) === 0) return '0 (sin límite)';
   return String(value);
@@ -98,7 +102,7 @@ function describeDefault(key, value) {
 
 /** Shows "Por defecto: …" under every field (created once). */
 function showDefaults(defaults) {
-  for (const key of ['labelsEnabled', 'moveEnabled', ...TEXT_FIELDS, ...NUMBER_FIELDS]) {
+  for (const key of [...SWITCH_FIELDS, ...TEXT_FIELDS, ...NUMBER_FIELDS]) {
     const input = field(key);
     let hint = document.getElementById(`set-${key}-default`);
     if (!hint) {
@@ -122,16 +126,38 @@ function showRestart(data) {
   $('#settings-restart-btn').hidden = !data.canRestart;
 }
 
+/**
+ * A feature is on but the Google token lacks its permission.
+ * @param {any} data
+ */
+function permissionMissing({ values, tokenHasLabelScope, tokenHasSheetScope }) {
+  return Boolean((values.labelsEnabled && tokenHasLabelScope === false) || (values.letterSheetEnabled && tokenHasSheetScope === false));
+}
+
+/** Link, last update and last error of the letter counts spreadsheet. @param {any} data */
+function showLetterSheet({ values, letterSheet }) {
+  const visible = Boolean(values.letterSheetEnabled && letterSheet.enabled);
+  $('#settings-sheet').hidden = !visible;
+  if (!visible) return;
+  const info = $('#settings-sheet-info');
+  const parts = [];
+  if (letterSheet.url) parts.push(h('a', { href: letterSheet.url, target: '_blank', rel: 'noopener', text: 'Abrir la hoja en Drive' }));
+  if (letterSheet.lastPublishedAt) parts.push(`Actualizada el ${new Date(letterSheet.lastPublishedAt).toLocaleString('es-ES')}`);
+  if (letterSheet.lastError) parts.push(h('span', { class: 'text-danger', text: `Último error: ${letterSheet.lastError}` }));
+  if (parts.length === 0) parts.push('Aún no se ha creado: se creará en la próxima búsqueda de cartas, o pulsa «Actualizar ahora».');
+  info.replaceChildren(...parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part])));
+}
+
 /** @param {any} data */
 function fill(data) {
   loaded = data;
   const { values } = data;
-  field('labelsEnabled').checked = Boolean(values.labelsEnabled);
-  field('moveEnabled').checked = Boolean(values.moveEnabled);
+  for (const key of SWITCH_FIELDS) field(key).checked = Boolean(values[key]);
   for (const key of TEXT_FIELDS) field(key).value = values[key] ?? '';
   for (const key of NUMBER_FIELDS) field(key).value = String(values[key] ?? '');
   $('#settings-demo').hidden = !data.demoMode;
-  $('#settings-scope').hidden = !(values.labelsEnabled && data.tokenHasLabelScope === false);
+  $('#settings-scope').hidden = !permissionMissing(data);
+  showLetterSheet(data);
   /** @type {HTMLButtonElement} */ ($('#settings-authorize')).hidden = !data.canAuthorizeHere;
   $('#settings-status').textContent = '';
   showDefaults(data.defaults);
@@ -164,10 +190,10 @@ async function authorizeGmail() {
     for (let waited = 0; waited < 300; waited += 2) {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       const data = await api.settings();
-      if (data.tokenHasLabelScope) {
+      if (!permissionMissing(data)) {
         fill(data);
         status.textContent = '';
-        toast('Permiso concedido: la aplicación ya puede poner etiquetas en Gmail.');
+        toast('Permiso concedido: la aplicación ya puede usar las funciones de Google que has activado.');
         return;
       }
       if (!data.authorizing) break;
@@ -183,7 +209,7 @@ async function authorizeGmail() {
 
 function collect() {
   /** @type {Record<string, unknown>} */
-  const values = { labelsEnabled: field('labelsEnabled').checked, moveEnabled: field('moveEnabled').checked };
+  const values = Object.fromEntries(SWITCH_FIELDS.map((key) => [key, field(key).checked]));
   for (const key of TEXT_FIELDS) values[key] = field(key).value.trim();
   for (const key of NUMBER_FIELDS) values[key] = field(key).value.trim();
   return values;
@@ -217,7 +243,7 @@ export function initSettings() {
   $('#settings-defaults').addEventListener('click', () => {
     if (!loaded) return;
     const { defaults } = loaded;
-    field('labelsEnabled').checked = Boolean(defaults.labelsEnabled);
+    for (const key of SWITCH_FIELDS) field(key).checked = Boolean(defaults[key]);
     for (const key of [...TEXT_FIELDS, ...NUMBER_FIELDS]) field(key).value = String(defaults[key] ?? '');
     showPrefixExample();
     $('#settings-status').textContent = 'Valores por defecto cargados. Pulsa Guardar para aplicarlos.';
@@ -237,6 +263,17 @@ export function initSettings() {
     });
   });
   $('#settings-authorize').addEventListener('click', () => void authorizeGmail());
+  $('#settings-sheet-publish').addEventListener('click', () => {
+    void withBusy(/** @type {HTMLButtonElement} */ ($('#settings-sheet-publish')), async () => {
+      try {
+        const result = await api.publishLetterSheet();
+        toast(result.published ? 'Hoja de Drive actualizada.' : 'La hoja de Drive ya estaba al día.');
+      } catch (error) {
+        toastError(error);
+      }
+      await api.settings().then(fill).catch(toastError);
+    });
+  });
   $('#settings-labels-reset').addEventListener('click', () => {
     void (async () => {
       const accepted = await confirmDialog({

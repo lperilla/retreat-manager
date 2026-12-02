@@ -23,8 +23,10 @@ export async function authorizeGmail({ home, credentialsFile, openUrl }) {
   const secrets = await readClientSecrets(target);
   const oauthClient = new OAuth2(secrets.clientId, secrets.clientSecret);
   // Read-only unless Gmail labels are enabled in Configuración (labels need gmail.modify).
-  const labels = readSettingsEnv(settingsPath(join(home, 'data'))).GMAIL_LABELS_ENABLED === 'true' || process.env.GMAIL_LABELS_ENABLED === 'true';
-  const { code, codeVerifier, redirectUri } = await runLoopbackAuthorization({ oauthClient, openUrl, onUrl: () => {}, scopes: gmailScopesFor({ labels }) });
+  const saved = readSettingsEnv(settingsPath(join(home, 'data')));
+  const enabled = (/** @type {string} */ name) => saved[name] === 'true' || process.env[name] === 'true';
+  const scopes = gmailScopesFor({ labels: enabled('GMAIL_LABELS_ENABLED'), sheet: enabled('LETTER_SHEET_ENABLED') });
+  const { code, codeVerifier, redirectUri } = await runLoopbackAuthorization({ oauthClient, openUrl, onUrl: () => {}, scopes });
   const { tokens } = await oauthClient.getToken({ code, codeVerifier, redirect_uri: redirectUri });
   await writeTokenFile(join(home, 'token.json'), /** @type {Record<string, unknown>} */ (tokens));
   return { hasRefreshToken: Boolean(tokens.refresh_token) };

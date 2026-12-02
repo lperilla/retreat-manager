@@ -55,6 +55,7 @@ export const api = {
   settings: () => request('/api/settings'),
   authorizeGmail: () => request('/api/gmail/authorize', { method: 'POST' }),
   resetLabels: () => request('/api/mail/labels/reset', { method: 'POST' }),
+  publishLetterSheet: () => request('/api/letter-sheet/publish', { method: 'POST' }),
   restart: () => request('/api/restart', { method: 'POST' }),
   saveSettings: (/** @type {Record<string, unknown>} */ values) => request('/api/settings', { method: 'PUT', body: { values } }),
   enableDemo: () => request('/api/demo/enable', { method: 'POST' }),

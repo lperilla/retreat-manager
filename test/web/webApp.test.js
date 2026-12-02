@@ -172,6 +172,28 @@ describe('settings API', () => {
   });
 });
 
+describe('letter counts spreadsheet API', () => {
+  it('is off by default and refuses to publish', async () => {
+    const app = await startApp();
+    const settings = await (await app.fetch('/api/settings')).json();
+    assert.equal(settings.values.letterSheetEnabled, false);
+    assert.deepEqual(settings.letterSheet, { enabled: false, url: null, lastPublishedAt: null, lastError: null });
+    const publish = await app.post('/api/letter-sheet/publish', {});
+    assert.equal(publish.status, 409);
+    assert.equal((await publish.json()).code, 'LETTER_SHEET_DISABLED');
+  });
+
+  it('saves the switch like any other setting and rejects values that are not true or false', async () => {
+    const app = await startApp({ env: { DATA_DIR: join(exportDir, 'sheet-settings-data') } });
+    const saved = await app.put('/api/settings', { values: { letterSheetEnabled: true } });
+    assert.equal(saved.status, 200);
+    assert.equal((await saved.json()).values.letterSheetEnabled, true);
+    const file = JSON.parse(await readFile(join(exportDir, 'sheet-settings-data', 'settings.json'), 'utf8'));
+    assert.equal(file.values.LETTER_SHEET_ENABLED, 'true');
+    assert.equal((await app.put('/api/settings', { values: { letterSheetEnabled: 'yes' } })).status, 400);
+  });
+});
+
 describe('web security', () => {
   it('sends strict security headers (CSP without inline code, nosniff, no framing)', async () => {
     const app = await startApp();

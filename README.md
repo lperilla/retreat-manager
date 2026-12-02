@@ -36,13 +36,14 @@ El panel **nunca lee Gmail directamente**: todo se lee de la base de datos local
 12. [Impresión](#impresión)
 13. [Sincronización incremental](#sincronización-incremental)
 14. [Etiquetas de Gmail](#etiquetas-de-gmail)
-15. [Configuración desde el panel](#configuración-desde-el-panel)
-16. [Panel en la red local](#panel-en-la-red-local)
-17. [Arquitectura hexagonal](#arquitectura-hexagonal)
-18. [Tests](#tests)
-19. [Privacidad, retención y borrado](#privacidad-retención-y-borrado)
-20. [Variables de entorno](#variables-de-entorno)
-21. [Solución de problemas](#solución-de-problemas)
+15. [Hoja de cartas en Google Drive](#hoja-de-cartas-en-google-drive)
+16. [Configuración desde el panel](#configuración-desde-el-panel)
+17. [Panel en la red local](#panel-en-la-red-local)
+18. [Arquitectura hexagonal](#arquitectura-hexagonal)
+19. [Tests](#tests)
+20. [Privacidad, retención y borrado](#privacidad-retención-y-borrado)
+21. [Variables de entorno](#variables-de-entorno)
+22. [Solución de problemas](#solución-de-problemas)
 
 ---
 
@@ -173,7 +174,7 @@ npm run db:tools -- restore <archivo>     # valida la copia y restaura (guarda a
 
 ## Configuración OAuth2 en Google Cloud
 
-Por defecto la aplicación pide **un único permiso: `gmail.readonly`** (lectura). No puede enviar, borrar ni modificar correo. Solo si activas las [etiquetas de Gmail](#etiquetas-de-gmail) (`GMAIL_LABELS_ENABLED=true`), `npm run auth` pide en su lugar **`gmail.modify`**, el mínimo que permite leer y cambiar etiquetas de los mensajes (no envía ni borra correo definitivamente); añádelo en **Acceso a datos** y repite `npm run auth`.
+Por defecto la aplicación pide **un único permiso: `gmail.readonly`** (lectura). No puede enviar, borrar ni modificar correo. Solo si activas las [etiquetas de Gmail](#etiquetas-de-gmail) (`GMAIL_LABELS_ENABLED=true`), `npm run auth` pide en su lugar **`gmail.modify`**, el mínimo que permite leer y cambiar etiquetas de los mensajes (no envía ni borra correo definitivamente); añádelo en **Acceso a datos** y repite `npm run auth`. Solo si activas la [hoja de cartas](#hoja-de-cartas-en-google-drive) (`LETTER_SHEET_ENABLED=true`) se añade **`drive.file`** (acceso únicamente a los archivos que crea la aplicación) y hay que habilitar también **Google Sheets API**.
 
 1. Entra en <https://console.cloud.google.com/> con una cuenta que pueda administrar el proyecto y **crea un proyecto** (por ejemplo, «Cartas retiro»).
 2. **APIs y servicios → Biblioteca** → busca **Gmail API** → **Habilitar**.
@@ -410,16 +411,29 @@ Opcional (`GMAIL_LABELS_ENABLED=true`, desactivado por defecto). La base de dato
 - **Marcar a mano**: `POST /api/mail/:messageId/printed` con `{ "printed": true|false }`; la corrección de participante usa los endpoints de revisión (`/api/review/:messageId/assign`).
 - **Errores claros**: credenciales caducadas (`GMAIL_AUTH_ERROR`), permiso insuficiente (`GMAIL_INSUFFICIENT_PERMISSIONS`, repite `npm run auth` con las etiquetas activadas) y red o cuota (`GMAIL_UNAVAILABLE`). Un fallo de etiquetas nunca estropea el cambio guardado en la base de datos.
 
+## Hoja de cartas en Google Drive
+
+Opcional (`LETTER_SHEET_ENABLED=true`, desactivado por defecto; también en **Configuración**). Sirve para que otras personas vean cuántas cartas ha recibido cada participante **sin entrar en la aplicación ni ver nada confidencial**.
+
+- **Qué contiene**: una hoja de Google que crea la propia aplicación en el Drive de la cuenta autorizada («Cartas por participante»), con una fila por participante activo: nombre, primer apellido, segundo apellido, **cartas recibidas** y **cartas impresas**. Nada más: ni el contenido de las cartas, ni remitentes, ni datos de contacto, dieta o documentos.
+- **Cuándo se actualiza**: al terminar **cada búsqueda automática** de cartas y al pulsar **Actualizar ahora** en Configuración. Si no hay cambios desde la última vez, no se llama a Google. Las asignaciones hechas a mano y las cartas marcadas como impresas aparecen en la siguiente búsqueda automática, o al pulsar **Actualizar ahora**.
+- **Solo en un sentido**: la aplicación escribe en la hoja y nunca lee nada de ella. La base de datos sigue siendo la fuente de verdad: si alguien edita la hoja, su cambio se sobrescribe en la siguiente actualización. Desactivarla no borra la hoja.
+- **Un fallo no afecta a las cartas**: si Google o la hoja fallan, la búsqueda de cartas termina igual; el error se ve en Configuración y se reintenta en la siguiente pasada. Si la hoja se borra en Drive, se crea otra.
+- **Permisos**: usa el permiso `drive.file` de Google, que solo da acceso a los archivos que crea esta aplicación (no ve el resto del Drive). Al activarla, pulsa **Conceder permiso** (o repite `npm run auth`). Además hay que habilitar **Google Sheets API** en el mismo proyecto de Google Cloud (APIs y servicios → Biblioteca).
+- **Compartirla**: se hace en Drive, no en la aplicación. Comparte la hoja como **Lector** con quien deba verla y desactiva «los editores pueden cambiar los permisos y compartir».
+- **Al terminar el retiro**: cuando se borran los datos del retiro, la hoja se **vacía** (solo quedan los títulos de las columnas). Si la hoja no se puede vaciar, se avisa en el registro y hay que borrarla desde Drive. `npm run db:purge` no la vacía.
+- La dirección de la hoja se guarda en `data/letter-sheet.json`.
+
 ## Configuración desde el panel
 
-El menú **Configuración** permite cambiar y guardar sin editar `.env`: las etiquetas de Gmail (activar, prefijo opcional, nombre de la etiqueta de impresas), qué correos se leen (búsqueda, día de inicio, id de etiqueta), el ritmo de descarga y el intervalo de la sincronización automática.
+El menú **Configuración** permite cambiar y guardar sin editar `.env`: las etiquetas de Gmail (activar, prefijo opcional, nombre de la etiqueta de impresas), qué correos se leen (búsqueda, día de inicio, id de etiqueta), el ritmo de descarga, el intervalo de la sincronización automática y la [hoja de cartas en Google Drive](#hoja-de-cartas-en-google-drive).
 
 - Se guarda en `data/settings.json` y **tiene prioridad sobre `.env`**. Borrar ese archivo devuelve los valores de `.env`.
 - Se aplica al guardar, sin reiniciar (no se puede mientras hay una sincronización en curso). El intervalo automático (y todo en modo demostración) se aplica al reiniciar: la pantalla lo avisa con los campos afectados y un botón **Reiniciar ahora**, que solo está disponible si la aplicación se arrancó con `start.cmd` / `start.sh`; si no, hay que pararla y arrancarla a mano.
 - Debajo de cada campo se ve su valor por defecto, y el botón **Valores por defecto** rellena el formulario con ellos (no se guardan hasta pulsar Guardar).
 - No incluye secretos: el código de acceso, la base de datos y las credenciales de Google siguen en `.env`.
 - **Solo en el ordenador servidor**: la pantalla (y su API: `/api/settings`, `/api/restart`, `/api/gmail/authorize`, `/api/mail/labels/reset`) solo responde a peticiones desde `127.0.0.1` / `::1`, es decir, la app de escritorio o un navegador en ese mismo ordenador abierto en `localhost`. En los demás dispositivos el menú no aparece y la API responde `SETTINGS_SERVER_ONLY` (403).
-- Si activas las etiquetas y el acceso a Gmail es de solo lectura, aparece **Conceder permiso**: abre la página de Google en el navegador del servidor (el mismo flujo que `npm run auth`, con PKCE y respuesta en `127.0.0.1`), guarda el token y reconecta Gmail sin reiniciar.
+- Si activas las etiquetas o la hoja de Drive y falta el permiso de Google, aparece **Conceder permiso**: abre la página de Google en el navegador del servidor (el mismo flujo que `npm run auth`, con PKCE y respuesta en `127.0.0.1`), guarda el token y reconecta Gmail sin reiniciar.
 
 ## App de escritorio (servidor)
 
@@ -633,6 +647,7 @@ Todas están en `.env.example`, comentadas.
 | `GMAIL_LABEL_PREFIX` | vacío | Prefijo opcional de las etiquetas de participante (`Prefijo/Nombre`). Vacío = solo el nombre. |
 | `GMAIL_PRINTED_LABEL` | `Impreso` | Etiqueta que se añade a las cartas impresas. |
 | `GMAIL_MOVE_ENABLED` | `false` | Si es `true`, las cartas identificadas salen de la bandeja de entrada. No afecta al etiquetado. |
+| `LETTER_SHEET_ENABLED` | `false` | Si es `true`, tras cada búsqueda automática se actualiza una [hoja de Google Drive](#hoja-de-cartas-en-google-drive) con las cartas recibidas e impresas por participante. |
 | `EXPORT_DIR` | `./exports` | Carpeta de exportaciones. |
 | `CACHE_DIR` | `./cache` | Caché de adjuntos. |
 | `MAX_ATTACHMENT_MB` | `15` | Tamaño máximo de adjunto que se procesa. |
