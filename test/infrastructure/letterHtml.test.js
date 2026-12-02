@@ -38,6 +38,17 @@ describe('sanitizeLetterHtml', () => {
   });
 });
 
+describe('font set on the e-mail body', () => {
+  it('keeps the font and colour written on <body>, filtered like any inline style', () => {
+    const html = toFormattedBody('<html><body style="font-family:Verdana;color:#c00;position:fixed"><p>Hola</p></body></html>');
+    assert.equal(html, '<div style="font-family:Verdana;color:#c00"><p>Hola</p></div>');
+  });
+
+  it('leaves a body without style as plain text', () => {
+    assert.equal(toFormattedBody('<html><body><p>Hola</p></body></html>'), null);
+  });
+});
+
 describe('toFormattedBody', () => {
   it('is null when the HTML adds no formatting, is empty or too large', () => {
     assert.equal(toFormattedBody('<div dir="ltr">Hola Juan<br>Un beso</div>'), null);

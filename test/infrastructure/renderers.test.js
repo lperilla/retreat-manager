@@ -75,6 +75,11 @@ describe('HtmlPacketRenderer', () => {
     assert.ok(html.includes('Adjunto: carta.pdf (474,7 KB)'));
   });
 
+  it('prints the letter body in a sans-serif font (letters without their own font look like in Gmail)', async () => {
+    const html = await new HtmlPacketRenderer().render(payload());
+    assert.match(html, /\.letter-body \{ font-family: Arial, Helvetica, "Liberation Sans", sans-serif;/);
+  });
+
   it('embeds the stylesheet for exported files and links it for the served print view', async () => {
     const renderer = new HtmlPacketRenderer();
     const standalone = await renderer.render(payload());

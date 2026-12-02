@@ -126,7 +126,20 @@ const SANITIZE_OPTIONS = Object.freeze({
  * @returns {string}
  */
 export function sanitizeLetterHtml(html) {
-  return sanitizeHtml(String(html ?? ''), /** @type {any} */ (SANITIZE_OPTIONS)).trim();
+  return sanitizeHtml(withBodyStyle(String(html ?? '')), /** @type {any} */ (SANITIZE_OPTIONS)).trim();
+}
+
+/**
+ * The sanitizer drops `<body>`, and with it a font set there (`<body style="font-family:…">`).
+ * Moves that style to a wrapper `<div>`, which is then filtered like any other inline style.
+ * @param {string} html
+ * @returns {string}
+ */
+function withBodyStyle(html) {
+  const body = /<body\b[^>]*?\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)(?:<\/body\s*>|$)/i.exec(html);
+  if (!body) return html;
+  const style = (body[1] ?? body[2]).replaceAll('"', '&quot;');
+  return `<div style="${style}">${body[3]}</div>`;
 }
 
 /** Markup that carries formatting the plain-text body would lose. */

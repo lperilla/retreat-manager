@@ -42,7 +42,7 @@ body {
 }
 .letter-meta { margin: 0; color: #555; font-size: 10pt; }
 .letter-subject { margin: .2rem 0 0; font-size: 13pt; font-weight: 700; }
-.letter-body { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; hyphens: manual; }
+.letter-body { font-family: Arial, Helvetica, "Liberation Sans", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; hyphens: manual; }
 /* The e-mail's own formatting: its HTML sets colours, fonts and sizes; only spacing is normalized. */
 .letter-formatted { white-space: normal; }
 .letter-formatted p { margin: 0 0 .75em; }
