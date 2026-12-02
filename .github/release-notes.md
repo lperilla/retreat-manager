@@ -1,8 +1,7 @@
 ## Novedades
 
-- **Tildes y eñes correctas en las cartas:** algunos correos declaran una codificación antigua pero escriben en UTF-8, y el texto salía roto («dÃ­as», «Ãngel»). Ahora se leen bien.
-- **Impresión con letra clara:** las cartas que no traen fuente propia se imprimen en sans-serif (Arial), como se ven en Gmail. Si el correo trae su propia fuente o color, también si está definida en el cuerpo del mensaje, se respeta.
-- **Etiqueta de Gmail `Recibidos`:** la etiqueta de las cartas sin participante identificado pasa de `Recibido` a `Recibidos`. Solo aplica si tienes activadas las etiquetas de Gmail.
+- **Fecha del retiro en las tarjetas:** las tarjetas de los participantes muestran las fechas del retiro bajo el nombre, en el formato más corto posible («12 al 14 de marzo de 2026»). Si el retiro no tiene fechas, la tarjeta queda como antes.
+- **Hoja de cartas en Google Drive (opcional):** la aplicación puede mantener una hoja de Google con las cartas recibidas e impresas por participante, para que otras personas la vean sin entrar en la app. Se actualiza tras cada búsqueda automática y con «Actualizar ahora». Solo lleva nombres y números; se activa en **Configuración** y está apagada por defecto. Necesita conceder un permiso de Google y activar la API de Google Sheets en tu proyecto de Google Cloud.
 
 ## Qué descargar
 
@@ -30,8 +29,8 @@ Solo se instala en **un ordenador, el servidor**. Los demás entran con el naveg
 ## Estado de esta versión
 
 - Probado con la batería de tests automáticos.
-- Las cartas que ya estaban sincronizadas con el texto roto no se corrigen solas: la sincronización no vuelve a descargar mensajes ya conocidos.
-- Sin comprobar con un Gmail real que acepta una etiqueta de usuario llamada `Recibidos`; si falla, el error queda guardado y se reintenta en cada sincronización.
+- La hoja de Drive no se ha probado todavía con una cuenta de Google real: conviene activarla y comprobarla antes del retiro.
+- Al terminar el retiro, la hoja se vacía junto con el resto de datos; si no se pudiera vaciar, hay que borrarla desde Drive.
 - Pendiente de probar a mano: instalación en Windows y en Linux.
 
 ## Comprobar la descarga (SHA-256)
