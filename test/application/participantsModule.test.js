@@ -214,3 +214,34 @@ describe('RetreatUseCase (automatic deletion)', () => {
     assert.equal((await container.repositories.letterStore.findAll()).length, 0);
   });
 });
+
+describe('ParticipantsUseCase.cardData (identification cards)', () => {
+  it('lists active participants with place, allergies and phone; filters by ids; can hide allergies', async () => {
+    const { container } = await seeded();
+    const { participants, accommodation } = container.useCases;
+    const ana = (await participants.create({
+      givenNames: 'Ana', firstSurname: 'López', secondSurname: 'Gil', phone: '600 123 123', ...COMPLETE,
+      dietary: [
+        { type: 'allergy', code: 'milk', severity: 'severe' },
+        { type: 'intolerance', code: 'gluten', severity: 'mild' },
+        { type: 'diet', code: 'vegetarian', severity: null },
+      ],
+    })).participant;
+    const luis = (await participants.create({ givenNames: 'Luis', firstSurname: 'Mora', ...COMPLETE })).participant;
+    const withdrawn = (await participants.create({ givenNames: 'Zoe', firstSurname: 'Vega', ...COMPLETE })).participant;
+    await participants.withdraw(withdrawn.id);
+    const table = await accommodation.createTable({ name: 'Mesa 4', capacity: 4 });
+    await accommodation.assignTable(ana.id, { tableId: table.id });
+
+    const all = await participants.cardData();
+    assert.ok(all.cards.every((card) => card.id !== withdrawn.id), 'withdrawn participants get no card');
+    const anaCard = all.cards.find((card) => card.id === ana.id);
+    assert.equal(anaCard.table, 'Mesa 4');
+    assert.deepEqual(anaCard.allergies.sort(), ['Gluten (sin celiaquía)', 'Leche']);
+    assert.deepEqual([anaCard.givenNames, anaCard.surnames, anaCard.phone], ['Ana', 'López Gil', '600 123 123']);
+
+    const only = await participants.cardData({ ids: [luis.id], includeAllergies: false });
+    assert.deepEqual(only.cards.map((card) => card.id), [luis.id]);
+    assert.equal((await participants.cardData({ ids: [ana.id], includeAllergies: false })).cards[0].allergies.length, 0);
+  });
+});

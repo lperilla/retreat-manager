@@ -62,7 +62,7 @@ export class RetreatUseCase {
   }
 
   /**
-   * @param {{ name?: string, startDate?: string | null, endDate?: string | null }} input
+   * @param {{ name?: string, startDate?: string | null, endDate?: string | null, location?: string | null, organizer?: string | null, logo?: string | null }} input
    */
   async update(input) {
     const retreat = await this.#active();
@@ -71,6 +71,9 @@ export class RetreatUseCase {
       name: typeof input?.name === 'string' ? input.name : retreat.name,
       startDate: input?.startDate === undefined ? retreat.startDate : input.startDate,
       endDate: input?.endDate === undefined ? retreat.endDate : input.endDate,
+      location: input?.location === undefined ? retreat.location : input.location,
+      organizer: input?.organizer === undefined ? retreat.organizer : input.organizer,
+      logo: input?.logo === undefined ? retreat.logo : input.logo,
     });
     await this.#retreats.save(updated);
     this.#logger.info({ retreatId: updated.id }, 'Retreat updated');
@@ -126,6 +129,9 @@ export class RetreatUseCase {
       name: retreat.name,
       startDate: retreat.startDate,
       endDate: retreat.endDate,
+      location: retreat.location,
+      organizer: retreat.organizer,
+      logo: retreat.logo,
       status: retreat.status,
       ended: hasEnded(retreat, now, this.#timeZone),
       retentionDays: this.#retentionDays,

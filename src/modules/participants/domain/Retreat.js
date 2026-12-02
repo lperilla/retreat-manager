@@ -11,6 +11,9 @@ import { zonedWallClockToInstant } from '../../../domain/services/time.js';
  * @property {string}      name
  * @property {string|null} startDate   YYYY-MM-DD (local day).
  * @property {string|null} endDate     YYYY-MM-DD (local day, inclusive).
+ * @property {string|null} location    Address or place where the retreat takes place.
+ * @property {string|null} organizer   Parish or organizing entity.
+ * @property {string|null} logo        Small image as a `data:image/(png|jpeg|webp);base64,` URL.
  * @property {'active' | 'closed'} status
  * @property {Date|null}   mailFrom    Letters received before this instant are ignored (they
  *                                     belong to the previous, already deleted, retreat).
@@ -49,6 +52,32 @@ export function optionalDateOnly(value, field) {
   return text;
 }
 
+const TEXT_MAX = 200;
+const LOGO_MAX = 90_000;
+const LOGO_DATA_URL = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * @param {unknown} value
+ * @param {string} field
+ * @returns {string | null}
+ */
+function optionalText(value, field) {
+  if (value === undefined || value === null) return null;
+  const text = String(value).replace(/\s+/g, ' ').trim();
+  if (text.length > TEXT_MAX) throw invalid(`${field} is too long`);
+  return text || null;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+function optionalLogo(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || value.length > LOGO_MAX || !LOGO_DATA_URL.test(value)) throw invalid('logo must be a small PNG, JPEG or WebP image');
+  return value;
+}
+
 /**
  * @param {unknown} value
  * @returns {Date | null}
@@ -81,6 +110,9 @@ export function createRetreat(props) {
     name,
     startDate,
     endDate,
+    location: optionalText(source.location, 'location'),
+    organizer: optionalText(source.organizer, 'organizer'),
+    logo: optionalLogo(source.logo),
     status,
     mailFrom: optionalInstant(source.mailFrom),
     createdAt,

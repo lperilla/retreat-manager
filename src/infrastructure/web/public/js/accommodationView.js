@@ -27,12 +27,12 @@ const floorLabel = (/** @type {string} */ floor) => (/^-?\d+$/.test(floor.trim()
 
 /**
  * Tabs shared by the participants, rooms and tables pages.
- * @param {'participants' | 'rooms' | 'tables'} active
+ * @param {'participants' | 'rooms' | 'tables' | 'retreat'} active
  */
 export function sectionTabs(active) {
   const tab = (/** @type {string} */ key, /** @type {string} */ href, /** @type {string} */ label) =>
     h('li', { class: 'nav-item' }, h('a', { class: `nav-link${active === key ? ' active' : ''}`, href, 'aria-current': active === key ? 'page' : null, text: label }));
-  return h('ul', { class: 'nav nav-tabs mt-3 mb-3' }, tab('participants', '#/participantes', 'Participantes'), tab('rooms', '#/habitaciones', 'Habitaciones'), tab('tables', '#/mesas', 'Mesas'));
+  return h('ul', { class: 'nav nav-tabs mt-3 mb-3' }, tab('participants', '#/participantes', 'Participantes'), tab('tables', '#/mesas', 'Mesas'), tab('rooms', '#/habitaciones', 'Habitaciones'), tab('retreat', '#/retiro', 'Datos del retiro'));
 }
 
 /**

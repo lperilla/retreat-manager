@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { isServerComputer, requireServerComputer } from '../../src/infrastructure/web/middleware/serverOnly.js';
+import { isServerComputer, requireServerComputer, requireServerComputerExcept } from '../../src/infrastructure/web/middleware/serverOnly.js';
 
 const request = (/** @type {string | undefined} */ remoteAddress) => /** @type {any} */ ({ socket: { remoteAddress } });
 
@@ -22,5 +22,15 @@ describe('Configuración only on the server computer', () => {
     assert.equal(calls[0], undefined);
     assert.equal(/** @type {any} */ (calls[1]).code, 'SETTINGS_SERVER_ONLY');
     assert.equal(/** @type {any} */ (calls[1]).httpStatus, 403);
+  });
+
+  it('lets other devices through only for the requests explicitly allowed', () => {
+    const guard = requireServerComputerExcept((req) => req.path === '/retreat');
+    /** @type {unknown[]} */
+    const calls = [];
+    guard({ ...request('192.168.1.50'), path: '/retreat' }, /** @type {any} */ ({}), (error) => calls.push(error));
+    guard({ ...request('192.168.1.50'), path: '/participants/x' }, /** @type {any} */ ({}), (error) => calls.push(error));
+    assert.equal(calls[0], undefined);
+    assert.equal(/** @type {any} */ (calls[1]).code, 'SETTINGS_SERVER_ONLY');
   });
 });

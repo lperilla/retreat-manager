@@ -27,11 +27,13 @@
       <div class="collapse navbar-collapse" id="main-nav">
         <!-- One entry per module; each module groups its options in tabs. -->
         <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+          <li class="nav-item"><a class="nav-link" href="#/" data-nav="home">Dashboard</a></li>
           <li class="nav-item">
-            <a class="nav-link" href="#/" data-nav="letters">Cartas
+            <a class="nav-link" href="#/cartas" data-nav="letters">Cartas
               <span class="badge text-bg-warning ms-1" id="nav-review-count" title="Cartas por revisar">0</span></a>
           </li>
-          <li class="nav-item"><a class="nav-link" href="#/participantes" data-nav="people">Participantes</a></li>
+          <li class="nav-item"><a class="nav-link" href="#/historial" data-nav="history" title="Historial de sincronizaciones">Historial</a></li>
+          <li class="nav-item" id="people-nav-item"><a class="nav-link" href="#/participantes" data-nav="people">Datos del retiro</a></li>
           <li class="nav-item"><a class="nav-link" href="#/configuracion" data-nav="settings">Configuración</a></li>
         </ul>
 
@@ -84,16 +86,82 @@
   <main id="main" class="container-fluid pb-5" tabindex="-1">
     <!-- Letters module options -->
     <ul class="nav nav-tabs mt-3 mb-3 no-print" id="letters-tabs" aria-label="Opciones de cartas" hidden>
-      <li class="nav-item"><a class="nav-link" href="#/" data-tab="dashboard">Panel</a></li>
+      <li class="nav-item"><a class="nav-link" href="#/cartas" data-tab="dashboard">Cartas</a></li>
       <li class="nav-item">
         <a class="nav-link" href="#/revisar" data-tab="review">Por revisar
           <span class="badge rounded-pill text-bg-warning ms-1" id="tab-review-count">0</span></a>
       </li>
-      <li class="nav-item"><a class="nav-link" href="#/historial" data-tab="history" title="Historial de sincronizaciones">Historial</a></li>
     </ul>
     <!-- Dashboard -->
+    <!-- Dashboard (home) -->
+    <section id="view-home" class="app-view" hidden aria-labelledby="home-title">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <img id="home-logo" class="home-logo" alt="Logo del retiro" hidden>
+        <div>
+          <h1 class="h3 mb-0" id="home-title">Dashboard</h1>
+          <p class="text-body-secondary mb-0" id="home-retreat"></p>
+        </div>
+      </div>
+
+      <div class="kpis mb-3">
+        <article class="kpi-card" id="home-sync">
+          <h2 class="kpi-label">Última sincronización</h2>
+          <p class="kpi-value"><span class="kpi-number fs-5" id="home-sync-value">—</span></p>
+          <p class="kpi-names" id="home-sync-detail"></p>
+        </article>
+        <article class="kpi-card" id="home-pending">
+          <h2 class="kpi-label">Pendientes de asignación</h2>
+          <p class="kpi-value"><span class="kpi-number" id="home-pending-count">—</span></p>
+          <p class="kpi-names"><a href="#/revisar">Revisar cartas</a></p>
+        </article>
+        <article class="kpi-card" id="home-total">
+          <h2 class="kpi-label">Cartas recibidas</h2>
+          <p class="kpi-value"><span class="kpi-number" id="home-total-count">—</span></p>
+          <p class="kpi-names"><a href="#/cartas">Ver cartas por participante</a></p>
+        </article>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <section class="card mb-4" aria-labelledby="home-chart-title">
+            <div class="card-body">
+              <div class="toolbar mb-2">
+                <h2 class="h6 mb-0" id="home-chart-title">Cartas recibidas por día</h2>
+                <form class="d-flex flex-wrap align-items-center gap-2" id="home-range" novalidate>
+                  <label class="small text-body-secondary" for="home-from">Del</label>
+                  <input type="date" class="form-control form-control-sm w-auto" id="home-from">
+                  <label class="small text-body-secondary" for="home-to">al</label>
+                  <input type="date" class="form-control form-control-sm w-auto" id="home-to">
+                </form>
+              </div>
+              <p class="small mb-2" id="home-chart-total" aria-live="polite"></p>
+              <div class="letter-chart" id="home-chart" role="img" aria-label="Gráfico de barras de cartas recibidas por día"></div>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="home-recent-title">
+            <div class="card-body">
+              <h2 class="h6 mb-2" id="home-recent-title">Cartas recientes</h2>
+              <ul class="list-unstyled mb-0" id="home-recent"></ul>
+            </div>
+          </section>
+        </div>
+        <div class="col-xl-4">
+          <section class="card" aria-labelledby="novelties-title">
+            <div class="card-body">
+              <div class="toolbar mb-2">
+                <h2 class="h6 mb-0" id="novelties-title">Novedades</h2>
+                <button type="button" class="btn btn-link btn-sm px-0" id="mark-all-seen">Marcar todas como vistas</button>
+              </div>
+              <p class="small text-body-secondary">Cartas que el equipo aún no ha visto.</p>
+              <div class="novelties" id="novelties-list"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
     <section id="view-dashboard" class="app-view" hidden aria-labelledby="dashboard-title">
-      <h1 class="visually-hidden" id="dashboard-title">Panel de cartas</h1>
+      <h1 class="visually-hidden" id="dashboard-title">Cartas</h1>
 
       <!-- What to do, in order: receive, review, print. -->
       <div class="steps" aria-label="Pasos">
@@ -138,7 +206,7 @@
       <p class="stats-line" id="stats-line" aria-live="polite"></p>
 
       <div class="row g-4 mt-1">
-        <div class="col-xl-8">
+        <div class="col-12">
           <section class="card" aria-labelledby="directory-title">
             <div class="card-body pb-3">
               <div class="toolbar mb-3">
@@ -194,18 +262,6 @@
           </section>
         </div>
 
-        <div class="col-xl-4">
-          <section class="card" aria-labelledby="novelties-title">
-            <div class="card-body">
-              <div class="toolbar mb-2">
-                <h2 class="h6 mb-0" id="novelties-title">Novedades</h2>
-                <button type="button" class="btn btn-link btn-sm px-0" id="mark-all-seen">Marcar todas como vistas</button>
-              </div>
-              <p class="small text-body-secondary">Cartas que el equipo aún no ha visto.</p>
-              <div class="novelties" id="novelties-list"></div>
-            </div>
-          </section>
-        </div>
       </div>
     </section>
 
@@ -397,6 +453,48 @@
   </div>
 
   <div class="toast-container position-fixed bottom-0 end-0 p-3 no-print" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Participant cards (CR80, duplex PDF) -->
+  <div class="modal fade" id="cards-modal" tabindex="-1" aria-labelledby="cards-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="cards-title">Tarjetas de participantes</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-lg-4">
+              <fieldset class="mb-3">
+                <legend class="form-label small">Participantes</legend>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cards-scope" id="cards-scope-all" value="all" checked><label class="form-check-label" for="cards-scope-all">Todos los activos</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="cards-scope" id="cards-scope-some" value="some"><label class="form-check-label" for="cards-scope-some">Solo los seleccionados</label></div>
+                <div id="cards-picker" class="mt-2" hidden>
+                  <input type="search" class="form-control form-control-sm mb-2" id="cards-search" placeholder="Buscar" autocomplete="off">
+                  <div class="cards-list border rounded p-2" id="cards-list"></div>
+                </div>
+              </fieldset>
+              <div class="mb-2"><label class="form-label small" for="cards-size">Tamaño de papel</label>
+                <select class="form-select form-select-sm" id="cards-size"><option value="A4">A4</option><option value="LETTER">Carta (Letter)</option></select></div>
+              <div class="mb-2"><label class="form-label small" for="cards-flip">Volteo de la impresora (doble cara)</label>
+                <select class="form-select form-select-sm" id="cards-flip"><option value="long">Por el borde largo (lo habitual)</option><option value="short">Por el borde corto</option></select></div>
+              <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="cards-allergies" checked><label class="form-check-label" for="cards-allergies">Mostrar alergias e intolerancias</label></div>
+              <p class="small text-body-secondary">Al imprimir, elige «Tamaño real (100 %)» y doble cara. El QR solo lleva nombre y teléfono; las tarjetas sin teléfono no llevan QR.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm" id="cards-preview-btn">Vista previa</button>
+                <a class="btn btn-outline-secondary btn-sm" id="cards-download" href="#" download="tarjetas-participantes.pdf">Descargar PDF</a>
+                <button type="button" class="btn btn-primary btn-sm" id="cards-print" disabled>Imprimir</button>
+              </div>
+            </div>
+            <div class="col-lg-8">
+              <p class="text-body-secondary small" id="cards-hint">Pulsa «Vista previa» para ver las tarjetas antes de imprimir.</p>
+              <iframe class="cards-frame" id="cards-frame" title="Vista previa de las tarjetas" hidden></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Confirmation modal -->
   <div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">

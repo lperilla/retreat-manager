@@ -19,5 +19,15 @@ export function isServerComputer(req) {
  * @returns {import('express').RequestHandler}
  */
 export function requireServerComputer() {
-  return (req, _res, next) => (isServerComputer(req) ? next() : next(new AppError('SETTINGS_SERVER_ONLY', 403)));
+  return requireServerComputerExcept(() => false);
+}
+
+/**
+ * Like {@link requireServerComputer}, but lets through the requests `isAllowed` accepts
+ * (the few that other devices legitimately need).
+ * @param {(req: import('express').Request) => boolean} isAllowed
+ * @returns {import('express').RequestHandler}
+ */
+export function requireServerComputerExcept(isAllowed) {
+  return (req, _res, next) => (isServerComputer(req) || isAllowed(req) ? next() : next(new AppError('SETTINGS_SERVER_ONLY', 403)));
 }

@@ -239,7 +239,7 @@ export async function loadParticipant(participantId) {
 
   replaceChildren(
     view,
-    h('nav', { class: 'mt-3 mb-2 no-print small', 'aria-label': 'Ruta' }, h('a', { class: 'text-decoration-none', href: '#/', text: '← Panel' })),
+    h('nav', { class: 'mt-3 mb-2 no-print small', 'aria-label': 'Ruta' }, h('a', { class: 'text-decoration-none', href: '#/cartas', text: '← Cartas' })),
     h(
       'div',
       { class: 'print-participant' },

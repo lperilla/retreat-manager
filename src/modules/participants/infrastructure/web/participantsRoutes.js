@@ -1,7 +1,12 @@
 import express from 'express';
 
+import { ParticipantCardsPdfRenderer } from '../../../../infrastructure/rendering/ParticipantCardsPdfRenderer.js';
+import { requireServerComputerExcept } from '../../../../infrastructure/web/middleware/serverOnly.js';
 import { catalogsView } from '../../domain/catalogs.js';
 import { ParticipantsXlsxExporter } from '../ParticipantsXlsxExporter.js';
+
+/** Most participants one cards request may name (keeps the URL short). */
+const MAX_CARD_IDS = 500;
 
 /**
  * @param {unknown} value
@@ -22,6 +27,7 @@ function queryString(value) {
  *   GET    /catalogs                    allergens, intolerances, diets, accessibility needs
  *   GET    /participants?q=&filter=&tableId=&sort=&dir=   list (tableId: id or "none"; dir: asc | desc)
  *   GET    /participants/export.xlsx?…same query…        Excel file of the current view (not stored)
+ *   GET    /participants/cards.pdf?ids=a,b&size=A4|LETTER&flip=long|short&allergies=0|1&download=1   CR80 cards (duplex PDF, not stored)
  *   POST   /participants                full registration, or { quick: true, ... } from the letters screen
  *   GET    /participants/:id            detail
  *   PUT    /participants/:id            edit
@@ -34,6 +40,14 @@ function queryString(value) {
  */
 export function createParticipantsRouter({ runtime }) {
   const router = express.Router();
+  // "Datos del retiro" (participants, tables, rooms, retreat data) is for the server computer only.
+  // Other devices keep what the letters screens need: the retreat name and quick-adding a
+  // participant from the assign dialog.
+  router.use(
+    requireServerComputerExcept(
+      (req) => (req.method === 'GET' && req.path === '/retreat') || (req.method === 'POST' && req.path === '/participants' && req.body?.quick === true),
+    ),
+  );
   const participants = () => runtime.container.useCases.participants;
   const retreat = () => runtime.container.useCases.retreat;
 
@@ -69,6 +83,22 @@ export function createParticipantsRouter({ runtime }) {
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Cache-Control', 'no-store');
+    res.send(buffer);
+  });
+  router.get('/participants/cards.pdf', async (req, res) => {
+    const ids = (queryString(req.query.ids) ?? '').split(',').map((id) => id.trim()).filter(Boolean).slice(0, MAX_CARD_IDS);
+    const { retreat: cardsRetreat, cards } = await participants().cardData({ ids, includeAllergies: queryString(req.query.allergies) !== '0' });
+    const { buffer } = await new ParticipantCardsPdfRenderer().render({
+      retreat: cardsRetreat,
+      cards,
+      options: { pageSize: queryString(req.query.size) || 'A4', flip: queryString(req.query.flip) || 'long' },
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `${queryString(req.query.download) === '1' ? 'attachment' : 'inline'}; filename="tarjetas-participantes.pdf"`);
+    res.setHeader('Cache-Control', 'no-store');
+    // Shown in the preview frame of the app itself (the global policy forbids any framing).
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
     res.send(buffer);
   });
   router.post('/participants', async (req, res) => {

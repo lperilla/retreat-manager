@@ -8,6 +8,7 @@ import { $, debounce, h, replaceChildren, withBusy } from './dom.js';
 import { lettersLabel, plural } from './format.js';
 import { emit } from './state.js';
 import { confirmDialog, toast, toastError } from './ui.js';
+import { openCardsDialog } from './cardsDialog.js';
 import { accommodationSection, loadAccommodation, sectionTabs } from './accommodationView.js';
 
 const FILTERS = Object.freeze([
@@ -39,6 +40,10 @@ const DIETARY_GROUPS = Object.freeze([
 
 const DATE_FORMAT = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const INSTANT_FORMAT = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Retreat logo: longest side in pixels and maximum data URL length (the server accepts up to 90 000). */
+const LOGO_MAX_SIDE = 256;
+const LOGO_MAX_CHARS = 85_000;
 
 /** Columns hidden on narrow screens (tablets in portrait): the card always shows everything. */
 const COL_LG = 'd-none d-lg-table-cell';
@@ -97,10 +102,11 @@ function needLabel(code) {
 }
 
 /**
- * @param {{ mode: 'list' | 'detail' | 'new' | 'edit' | 'rooms' | 'tables', id?: string | null }} route
+ * @param {{ mode: 'list' | 'detail' | 'new' | 'edit' | 'rooms' | 'tables' | 'retreat', id?: string | null }} route
  */
 export async function loadParticipants(route) {
   if (route.mode === 'rooms' || route.mode === 'tables') return loadAccommodation(route.mode);
+  if (route.mode === 'retreat') return renderRetreatData();
   await getCatalogs();
   if (route.mode === 'new') return renderForm(null);
   if (route.mode === 'edit' && route.id) return renderForm(await api.participant(route.id));
@@ -177,10 +183,10 @@ async function renderList() {
         'div',
         { class: 'd-flex flex-wrap gap-2' },
         h('a', { class: 'btn btn-outline-secondary', id: 'people-export', href: `/api/participants/export.xlsx?${listQuery()}`, download: '', title: 'Descarga en Excel los participantes que se ven ahora (búsqueda, filtro, mesa y orden)', text: 'Exportar a Excel' }),
+        h('button', { type: 'button', class: 'btn btn-outline-secondary', id: 'people-cards', title: 'Genera tarjetas identificativas (CR80) en PDF para imprimir a doble cara', text: 'Tarjetas', onClick: () => void openCardsDialog() }),
         h('a', { class: 'btn btn-primary', href: '#/participantes/nuevo', text: '+ Nuevo participante' }),
       ),
     ),
-    retreatPanel(retreat),
     h(
       'div',
       { class: 'card mb-3' },
@@ -349,6 +355,32 @@ function attendanceToggle(p) {
 }
 
 /**
+ * Scales an image down to a small PNG/JPEG data URL that fits the server limit.
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
+async function shrinkImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, LOGO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  for (const [type, quality] of /** @type {[string, number | undefined][]} */ ([['image/png', undefined], ['image/jpeg', 0.85]])) {
+    const url = canvas.toDataURL(type, quality);
+    if (url.length <= LOGO_MAX_CHARS) return url;
+  }
+  throw new Error('La imagen es demasiado grande. Prueba con una más pequeña.');
+}
+
+/** Screen with only the retreat data (name, dates, place, organizer, logo) and the close action. */
+async function renderRetreatData() {
+  document.title = 'Datos del retiro · Gestión del retiro';
+  const retreat = await api.retreat();
+  replaceChildren($('#view-people'), sectionTabs('retreat'), h('h1', { class: 'h3 mb-3', text: 'Datos del retiro' }), retreatPanel(retreat));
+}
+
+/**
  * Retreat dates and automatic deletion (with the manual "close now").
  * @param {any} retreat
  */
@@ -358,13 +390,41 @@ function retreatPanel(retreat) {
     ? `Los datos personales se borrarán automáticamente el ${INSTANT_FORMAT.format(new Date(retreat.deletionDate))} (${retreat.retentionDays} días después del último día).`
     : 'Indica la fecha de fin para programar el borrado automático de los datos personales.';
 
+  /** Logo change: undefined = unchanged, null = removed, string = new image (data URL). @type {string | null | undefined} */
+  let newLogo;
+  const logoPreview = h('img', { class: 'retreat-logo-preview', alt: 'Logo del retiro', hidden: !retreat.logo, src: retreat.logo ?? null });
+  const logoInput = h('input', { class: 'form-control form-control-sm', id: 'retreat-logo', type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+  /** @param {string | null} value */
+  const setLogo = (value) => {
+    newLogo = value;
+    logoPreview.hidden = !value;
+    if (value) logoPreview.setAttribute('src', value);
+    else {
+      logoPreview.removeAttribute('src');
+      /** @type {HTMLInputElement} */ (logoInput).value = '';
+    }
+  };
+  logoInput.addEventListener('change', () => {
+    const file = /** @type {HTMLInputElement} */ (logoInput).files?.[0];
+    if (file) void shrinkImage(file).then(setLogo, toastError);
+  });
+
   const form = h(
     'form',
-    { class: 'row g-2 align-items-end mt-2', hidden: true, novalidate: true },
-    field('col-md-5', 'retreat-name', 'Nombre del retiro', h('input', { class: 'form-control form-control-sm', id: 'retreat-name', value: retreat.name, maxlength: '120', required: true })),
+    { class: 'row g-2 align-items-end mt-2', novalidate: true },
+    field('col-md-6', 'retreat-name', 'Nombre del retiro', h('input', { class: 'form-control form-control-sm', id: 'retreat-name', value: retreat.name, maxlength: '120', required: true })),
     field('col-md-3', 'retreat-start', 'Primer día', h('input', { class: 'form-control form-control-sm', id: 'retreat-start', type: 'date', value: retreat.startDate ?? '' })),
     field('col-md-3', 'retreat-end', 'Último día', h('input', { class: 'form-control form-control-sm', id: 'retreat-end', type: 'date', value: retreat.endDate ?? '' })),
-    h('div', { class: 'col-md-1 d-grid' }, h('button', { type: 'submit', class: 'btn btn-sm btn-primary', text: 'Guardar' })),
+    field('col-md-6', 'retreat-location', 'Dirección o lugar de celebración', h('input', { class: 'form-control form-control-sm', id: 'retreat-location', value: retreat.location ?? '', maxlength: '200' })),
+    field('col-md-6', 'retreat-organizer', 'Parroquia o entidad organizadora', h('input', { class: 'form-control form-control-sm', id: 'retreat-organizer', value: retreat.organizer ?? '', maxlength: '200' })),
+    h(
+      'div',
+      { class: 'col-12 d-flex flex-wrap align-items-center gap-3' },
+      logoPreview,
+      h('div', {}, h('label', { class: 'form-label small mb-1', for: 'retreat-logo', text: 'Logo o imagen' }), logoInput),
+      h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Quitar logo', onClick: () => setLogo(null) }),
+    ),
+    h('div', { class: 'col-12 d-grid d-md-block' }, h('button', { type: 'submit', class: 'btn btn-sm btn-primary', text: 'Guardar' })),
   );
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -375,6 +435,9 @@ function retreatPanel(retreat) {
           name: /** @type {HTMLInputElement} */ ($('#retreat-name')).value,
           startDate: /** @type {HTMLInputElement} */ ($('#retreat-start')).value || null,
           endDate: /** @type {HTMLInputElement} */ ($('#retreat-end')).value || null,
+          location: /** @type {HTMLInputElement} */ ($('#retreat-location')).value || null,
+          organizer: /** @type {HTMLInputElement} */ ($('#retreat-organizer')).value || null,
+          ...(newLogo === undefined ? {} : { logo: newLogo }),
         });
         toast('Datos del retiro guardados.');
         emit('data-changed');
@@ -419,7 +482,6 @@ function retreatPanel(retreat) {
         h(
           'div',
           { class: 'd-flex gap-2 align-items-start' },
-          h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Editar datos del retiro', onClick: () => (form.hidden = !form.hidden) }),
           h('button', { type: 'button', class: 'btn btn-sm btn-outline-danger', text: 'Cerrar retiro…', onClick: () => (closeForm.hidden = !closeForm.hidden) }),
         ),
       ),
@@ -464,6 +526,7 @@ async function renderDetail(p) {
             }),
         }),
     h('a', { class: 'btn btn-primary', href: `#/participantes/${encodeURIComponent(p.id)}/editar`, text: 'Editar' }),
+    p.status === 'active' ? h('button', { type: 'button', class: 'btn btn-outline-secondary', text: 'Tarjeta', onClick: () => void openCardsDialog({ ids: [p.id] }) }) : null,
     h('a', { class: 'btn btn-outline-primary', href: `#/participante/${encodeURIComponent(p.id)}`, text: `Ver cartas (${p.letterCount})` }),
     p.status === 'withdrawn'
       ? h('button', { type: 'button', class: 'btn btn-outline-success', text: 'Reactivar', onClick: (/** @type {Event} */ e) => void statusChange(e, p, 'reactivate') })

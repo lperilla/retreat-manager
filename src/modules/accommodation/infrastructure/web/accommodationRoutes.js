@@ -1,4 +1,5 @@
 import express from 'express';
+import { requireServerComputer } from '../../../../infrastructure/web/middleware/serverOnly.js';
 
 /**
  * JSON API of the accommodation module (mounted under /api like the rest of the dashboard API).
@@ -13,6 +14,7 @@ import express from 'express';
  */
 export function createAccommodationRouter({ runtime }) {
   const router = express.Router();
+  router.use(requireServerComputer());
   const accommodation = () => runtime.container.useCases.accommodation;
 
   router.get('/accommodation', async (_req, res) => {

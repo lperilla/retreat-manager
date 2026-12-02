@@ -65,6 +65,8 @@ export const api = {
   updatePrintStatus: (/** @type {string[]} */ participantIds, /** @type {string} */ status, /** @type {string[] | undefined} */ messageIds = undefined) =>
     request('/api/print-status', { method: 'POST', body: { participantIds, status, ...(messageIds ? { messageIds } : {}) } }),
   newLetters: () => request('/api/letters/new'),
+  letterStats: (/** @type {string} */ from, /** @type {string} */ to) => request(`/api/letters/stats${query({ from, to })}`),
+  mail: (/** @type {{ limit?: number }} */ params) => request(`/api/mail${query(params)}`),
   markSeen: (/** @type {{ participantId?: string, messageIds?: string[] }} */ body = {}) =>
     request('/api/letters/seen', { method: 'POST', body }),
   /** "Marcar como no leída": the letters show up as new again. */
@@ -104,7 +106,7 @@ export const api = {
     request(`/api/participants/${encodeURIComponent(participantId)}/room`, { method: 'PUT', body: { roomId, bed } }),
   assignTable: (/** @type {string} */ participantId, /** @type {string | null} */ tableId) =>
     request(`/api/participants/${encodeURIComponent(participantId)}/table`, { method: 'PUT', body: { tableId } }),
-  updateRetreat: (/** @type {{ name: string, startDate: string | null, endDate: string | null }} */ body) => request('/api/retreat', { method: 'PUT', body }),
+  updateRetreat: (/** @type {{ name: string, startDate: string | null, endDate: string | null, location?: string | null, organizer?: string | null, logo?: string | null }} */ body) => request('/api/retreat', { method: 'PUT', body }),
   closeRetreat: (/** @type {string} */ confirmName) => request('/api/retreat/close', { method: 'POST', body: { confirmName } }),
   startSync: (/** @type {'incremental' | 'full'} */ mode) => request('/api/sync', { method: 'POST', body: { mode } }),
   syncStatus: () => request('/api/sync/status'),

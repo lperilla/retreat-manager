@@ -4,6 +4,7 @@
 import { api } from './api.js';
 import { initAssignModal } from './assignModal.js';
 import { initDashboard, loadDashboard } from './dashboardView.js';
+import { initHome, loadHome } from './homeView.js';
 import { $, h, replaceChildren, skeleton, withBusy } from './dom.js';
 import { DEFAULT_RETREAT_NAME, formatRetreatDays, plural } from './format.js';
 import { loadHistory } from './historyView.js';
@@ -16,24 +17,26 @@ import { initSyncWidget, refreshSyncStatus } from './syncWidget.js';
 import { on, state } from './state.js';
 import { confirmDialog, showSummary, toast, toastError } from './ui.js';
 
-const VIEWS = ['dashboard', 'participant', 'people', 'review', 'history', 'settings'];
+const VIEWS = ['home', 'dashboard', 'participant', 'people', 'review', 'history', 'settings'];
 
-/** @returns {{ view: string, param: string | null, mode?: 'list' | 'detail' | 'new' | 'edit' | 'rooms' | 'tables' }} */
+/** @returns {{ view: string, param: string | null, mode?: 'list' | 'detail' | 'new' | 'edit' | 'rooms' | 'tables' | 'retreat' }} */
 function parseRoute() {
   const hash = window.location.hash.replace(/^#\/?/, '');
   const [first, ...rest] = hash.split('/');
   if (first === 'participante' && rest[0]) return { view: 'participant', param: decodeURIComponent(rest.join('/')) };
   if (first === 'habitaciones') return { view: 'people', param: null, mode: 'rooms' };
+  if (first === 'retiro') return { view: 'people', param: null, mode: 'retreat' };
   if (first === 'mesas') return { view: 'people', param: null, mode: 'tables' };
   if (first === 'participantes') {
     if (!rest[0]) return { view: 'people', param: null, mode: 'list' };
     if (rest[0] === 'nuevo') return { view: 'people', param: null, mode: 'new' };
     return { view: 'people', param: decodeURIComponent(rest[0]), mode: rest[1] === 'editar' ? 'edit' : 'detail' };
   }
+  if (first === 'cartas') return { view: 'dashboard', param: null };
   if (first === 'revisar') return { view: 'review', param: null };
   if (first === 'historial') return { view: 'history', param: null };
   if (first === 'configuracion') return { view: 'settings', param: null };
-  return { view: 'dashboard', param: null };
+  return { view: 'home', param: null };
 }
 
 /**
@@ -41,8 +44,8 @@ function parseRoute() {
  */
 function showView(view) {
   for (const name of VIEWS) $(`#view-${name}`).hidden = name !== view;
-  // Top menu = modules (Cartas, Participantes); each module shows its options as tabs.
-  const module = view === 'people' ? 'people' : view === 'settings' ? 'settings' : 'letters';
+  // Top menu = sections (Dashboard, Cartas, Historial, Datos del retiro, Configuración).
+  const module = view === 'home' || view === 'history' || view === 'people' || view === 'settings' ? view : 'letters';
   for (const link of document.querySelectorAll('[data-nav]')) {
     const active = /** @type {HTMLElement} */ (link).dataset.nav === module;
     link.classList.toggle('active', active);
@@ -71,6 +74,11 @@ async function route({ focus = true } = {}) {
   if (state.info?.setupRequired) return;
   const token = ++routeToken;
   const { view, param, mode } = parseRoute();
+  // "Datos del retiro" is only offered on the server computer, like "Configuración".
+  if (view === 'people' && !state.info?.serverComputer) {
+    window.location.hash = '#/';
+    return;
+  }
   showView(view);
   void refreshRetreatBanner();
   // Placeholders while the screen loads (only when navigating: refreshes after an action
@@ -83,10 +91,11 @@ async function route({ focus = true } = {}) {
       replaceChildren($('#directory-body'), h('tr', {}, h('td', { colspan: '5' }, skeleton(5))));
     }
   }
-  const titles = { dashboard: 'Cartas · Gestión del retiro', review: 'Por revisar · Gestión del retiro', history: 'Historial · Gestión del retiro', settings: 'Configuración · Gestión del retiro' };
+  const titles = { home: 'Dashboard · Gestión del retiro', dashboard: 'Cartas · Gestión del retiro', review: 'Por revisar · Gestión del retiro', history: 'Historial · Gestión del retiro', settings: 'Configuración · Gestión del retiro' };
   if (view !== 'participant' && view !== 'people') document.title = titles[/** @type {keyof typeof titles} */ (view)];
   try {
-    if (view === 'dashboard') await loadDashboard();
+    if (view === 'home') await loadHome();
+    else if (view === 'dashboard') await loadDashboard();
     else if (view === 'participant' && param) await loadParticipant(param);
     else if (view === 'people') await loadParticipants({ mode: mode ?? 'list', id: param });
     else if (view === 'review') await loadReview();
@@ -207,6 +216,7 @@ async function start() {
   // Configuración: only on the server computer.
   const settingsLink = document.querySelector('[data-nav="settings"]');
   if (settingsLink) /** @type {HTMLElement} */ (settingsLink.closest('li') ?? settingsLink).hidden = !state.info.serverComputer;
+  $('#people-nav-item').hidden = !state.info.serverComputer;
   await refreshSyncStatus();
   await route({ focus: false });
 }
@@ -215,6 +225,7 @@ async function boot() {
   initSyncWidget();
   initAssignModal();
   initDashboard();
+  initHome();
   initSettings();
   $('#recompute').addEventListener('click', (event) => void recompute(/** @type {HTMLButtonElement} */ (event.currentTarget)));
   window.addEventListener('hashchange', () => void route());

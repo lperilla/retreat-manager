@@ -513,3 +513,17 @@ button.letter-seen:focus-visible { outline: 2px solid var(--ui-accent); outline-
 .info-btn { text-decoration: none; line-height: 1; font-size: 1rem; }
 .info-btn:focus-visible { outline: 2px solid currentColor; border-radius: 50%; }
 .popover { max-width: 360px; }
+
+/* Dashboard (home) */
+.home-logo { height: 56px; width: auto; max-width: 160px; object-fit: contain; border-radius: .5rem; }
+.retreat-logo-preview { height: 64px; width: auto; max-width: 160px; object-fit: contain; border: 1px solid var(--ui-border); border-radius: .5rem; background: var(--ui-surface); }
+.letter-chart { display: flex; align-items: stretch; gap: 2px; height: 200px; }
+.letter-chart-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.letter-chart-track { flex: 1 1 auto; width: 100%; display: flex; align-items: flex-end; }
+.letter-chart-bar { width: 100%; min-height: 0; background: var(--bs-primary, #0d6efd); border-radius: 3px 3px 0 0; }
+.letter-chart-count { font-size: .7rem; height: 1rem; line-height: 1rem; color: var(--bs-secondary-color, #6c757d); }
+.letter-chart-day { font-size: .65rem; height: 1rem; line-height: 1rem; white-space: nowrap; overflow: visible; color: var(--bs-secondary-color, #6c757d); }
+
+/* Participant cards dialog */
+.cards-list { max-height: 14rem; overflow-y: auto; }
+.cards-frame { width: 100%; height: 65vh; border: 1px solid var(--ui-border); border-radius: .5rem; }

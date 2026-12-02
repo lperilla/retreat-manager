@@ -4,7 +4,7 @@
  */
 import { api, ApiError } from './api.js';
 import { $, h } from './dom.js';
-import { relativeTime, syncResultSummary } from './format.js';
+import { formatDateTime, syncResultSummary } from './format.js';
 import { emit, state } from './state.js';
 import { confirmDialog, toast, toastError } from './ui.js';
 
@@ -35,8 +35,9 @@ function render() {
     return;
   }
 
-  last.textContent = `Última búsqueda: ${relativeTime(status.lastSuccessAt)}`;
-  last.title = status.lastSuccessAt ? new Date(status.lastSuccessAt).toLocaleString('es-ES') : '';
+  const lastRun = status.lastAttemptAt ?? status.lastSuccessAt;
+  last.textContent = `Última búsqueda: ${lastRun ? formatDateTime(lastRun) : 'nunca'}`;
+  last.title = lastRun ? new Date(lastRun).toLocaleString('es-ES') : '';
   if (status.running) {
     badge.className = 'badge text-bg-info';
     badge.textContent = 'Buscando…';

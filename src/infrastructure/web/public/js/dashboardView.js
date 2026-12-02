@@ -5,7 +5,7 @@
  */
 import { api } from './api.js';
 import { $, debounce, h, replaceChildren, withBusy } from './dom.js';
-import { compareNames, lettersLabel, normalize, plural, relativeTime } from './format.js';
+import { compareNames, formatDateTime, lettersLabel, normalize, plural } from './format.js';
 import { exportLetters, printLetters } from './exportActions.js';
 import { emit, state } from './state.js';
 import { toast, toastError } from './ui.js';
@@ -78,7 +78,7 @@ function renderKpis(kpis) {
  */
 function renderSteps(kpis, sync) {
   $('#step-receive-value').textContent = plural(kpis.totalLetters, 'carta recibida', 'cartas recibidas');
-  $('#step-receive-detail').textContent = sync?.lastSuccessAt ? `Última búsqueda ${relativeTime(sync.lastSuccessAt)}` : 'Todavía no se ha buscado en el correo';
+  $('#step-receive-detail').textContent = sync?.lastAttemptAt ?? sync?.lastSuccessAt ? `Última búsqueda: ${formatDateTime(sync.lastAttemptAt ?? sync.lastSuccessAt)}` : 'Todavía no se ha buscado en el correo';
 
   const review = kpis.reviewQueueSize;
   $('#step-review').classList.toggle('is-done', review === 0);
@@ -220,7 +220,7 @@ function renderBatchBar() {
 /**
  * @param {any} data  Response of /api/letters/new
  */
-function renderNovelties(data) {
+export function renderNovelties(data) {
   const list = $('#novelties-list');
   /** @type {HTMLButtonElement} */ ($('#mark-all-seen')).disabled = data.total === 0;
   if (data.total === 0) {

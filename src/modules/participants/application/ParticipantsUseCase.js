@@ -4,7 +4,7 @@ import { slugify } from '../../../domain/entities/Participant.js';
 import { AppError } from '../../../domain/errors.js';
 import { toZonedDateKey } from '../../../domain/services/time.js';
 import { requireString } from '../../../application/services/validation.js';
-import { DietarySeverity, ParticipantStatus } from '../domain/catalogs.js';
+import { DIETARY_CODES, DietarySeverity, DietaryType, ParticipantStatus } from '../domain/catalogs.js';
 import { MissingField, ageOn, createParticipantRecord, missingFields } from '../domain/ParticipantRecord.js';
 import { getOrCreateActiveRetreat } from './activeRetreat.js';
 
@@ -235,6 +235,33 @@ export class ParticipantsUseCase {
         };
       }),
     };
+  }
+
+  /**
+   * Data for the identification cards: active participants (all, or only `ids`) by name.
+   * Allergies and intolerances are included only when asked; the QR data is just name and phone.
+   * @param {{ ids?: string[], includeAllergies?: boolean }} [input]
+   */
+  async cardData({ ids, includeAllergies = true } = {}) {
+    const wanted = ids && ids.length > 0 ? new Set(ids) : null;
+    const [{ rows }, retreat] = await Promise.all([this.exportData({}), this.#activeRetreat()]);
+    const cards = rows
+      .filter(({ view }) => view.status === ParticipantStatus.ACTIVE && (!wanted || wanted.has(view.id)))
+      .map(({ view, record }) => ({
+        id: view.id,
+        name: view.displayName,
+        room: view.room?.name ?? null,
+        table: view.table?.name ?? null,
+        givenNames: record.givenNames,
+        surnames: [record.firstSurname, record.secondSurname].filter(Boolean).join(' '),
+        phone: record.phone,
+        allergies: includeAllergies
+          ? record.dietary
+              .filter((d) => d.type === DietaryType.ALLERGY || d.type === DietaryType.INTOLERANCE)
+              .map((d) => (d.code === 'other' ? d.detail ?? DIETARY_CODES[d.type]?.[d.code] : DIETARY_CODES[d.type]?.[d.code]) ?? d.code)
+          : [],
+      }));
+    return { retreat: { name: retreat.name, organizer: retreat.organizer, logo: retreat.logo }, cards };
   }
 
   /** @param {{ id: string }} input */

@@ -94,6 +94,10 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
     );
   });
 
+  router.get('/letters/stats', async (req, res) => {
+    res.json(await useCases().getLetterStats.execute({ from: queryString(req.query.from), to: queryString(req.query.to) }));
+  });
+
   router.get('/letters/new', async (req, res) => {
     res.json(await useCases().getNewLetters.execute({ participantId: queryString(req.query.participantId) ?? null }));
   });

@@ -30,6 +30,7 @@ import {
   GetNewLettersUseCase,
   GetSyncStatusUseCase,
   GroupParticipantLettersUseCase,
+  GetLetterStatsUseCase,
   ListMailUseCase,
   MarkLettersSeenUseCase,
   PreparePrintViewUseCase,
@@ -338,6 +339,7 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
       changes,
     }),
     syncMailLabels,
+    getLetterStats: new GetLetterStatsUseCase({ letterStore, clock, timeZone: config.timeZone }),
     listMail: new ListMailUseCase({
       letterStore,
       participantRepository,
