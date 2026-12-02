@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import { PDFDocument } from 'pdf-lib';
 
+import { formatDateRange } from '../../src/infrastructure/rendering/format.js';
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -94,6 +95,25 @@ describe('ParticipantCardsPdfRenderer', () => {
     await assert.rejects(render(0), { code: 'NO_CARDS_TO_PRINT' });
     await assert.rejects(render(1, { pageSize: 'A3' }), { code: 'VALIDATION_ERROR' });
     await assert.rejects(render(1, { flip: 'diagonal' }), { code: 'VALIDATION_ERROR' });
+  });
+});
+
+describe('retreat dates on the card', () => {
+  it('writes the range in Spanish as short as it can', () => {
+    assert.equal(formatDateRange('2026-03-12', '2026-03-14'), '12 al 14 de marzo de 2026');
+    assert.equal(formatDateRange('2026-02-28', '2026-03-02'), '28 de febrero al 2 de marzo de 2026');
+    assert.equal(formatDateRange('2026-12-30', '2027-01-02'), '30 de diciembre de 2026 al 2 de enero de 2027');
+    assert.equal(formatDateRange('2026-03-12', '2026-03-12'), '12 de marzo de 2026');
+    assert.equal(formatDateRange('2026-03-12', null), '12 de marzo de 2026');
+    assert.equal(formatDateRange(null, null), null);
+  });
+
+  it('renders with dates, without them, and with a long name that wraps', async () => {
+    const dated = { name: 'Retiro de prueba', organizer: 'Parroquia de ejemplo', startDate: '2026-03-12', endDate: '2026-03-14' };
+    for (const retreat of [dated, { name: 'Retiro de prueba' }, { ...dated, name: 'R'.repeat(120) }]) {
+      const { pageCount } = await new ParticipantCardsPdfRenderer().render({ retreat, cards: makeCards(3) });
+      assert.equal(pageCount, 2);
+    }
   });
 });
 

@@ -2,6 +2,7 @@ import qrcode from 'qrcode-generator';
 
 import { AppError } from '../../domain/errors.js';
 import { toWinAnsi } from './AttachmentsPdfRenderer.js';
+import { formatDateRange } from './format.js';
 
 // pdf-lib and sharp are large: loaded the first time cards are rendered, not at startup.
 /** @type {typeof import('pdf-lib')} */
@@ -99,6 +100,8 @@ export function buildVCard({ givenNames, surnames, phone }) {
  * @typedef {Object} CardsRetreat
  * @property {string}      name
  * @property {string|null} [organizer]
+ * @property {string|null} [startDate] YYYY-MM-DD.
+ * @property {string|null} [endDate]   YYYY-MM-DD, inclusive.
  * @property {string|null} [logo]      PNG / JPEG / WebP data URL.
  */
 
@@ -194,13 +197,25 @@ export class ParticipantCardsPdfRenderer {
     }
     const headerWidth = x + CARD_WIDTH - PAD - textX;
     let cursor = headerTop - 8;
-    for (const line of wrapText(fonts.bold, toWinAnsi(style.retreat.name), 8.5, headerWidth, 2)) {
+    const nameLines = wrapText(fonts.bold, toWinAnsi(style.retreat.name), 8.5, headerWidth, 2);
+    for (const line of nameLines) {
       page.drawText(line, { x: textX, y: cursor, size: 8.5, font: fonts.bold, color: accent });
-      cursor -= 10;
+      cursor -= 9.5;
     }
-    if (style.retreat.organizer) {
-      const [line] = wrapText(fonts.regular, toWinAnsi(style.retreat.organizer), 7, headerWidth, 1);
-      if (line) page.drawText(line, { x: textX, y: cursor, size: 7, font: fonts.regular, color: muted });
+    // Organizer and dates: two lines, or one when the name already takes two (the header is short).
+    const dates = formatDateRange(style.retreat.startDate, style.retreat.endDate);
+    const details = [style.retreat.organizer, dates].filter(Boolean);
+    let detailLines = details;
+    if (nameLines.length > 1) {
+      // One line only: organizer and dates if they fit, otherwise just the dates (never cut them).
+      const joined = toWinAnsi(details.join('  ·  '));
+      detailLines = dates && fonts.regular.widthOfTextAtSize(joined, 6.5) > headerWidth ? [dates] : [joined];
+    }
+    for (const detail of detailLines) {
+      const [line] = wrapText(fonts.regular, toWinAnsi(detail ?? ''), 6.5, headerWidth, 1);
+      if (!line) continue;
+      page.drawText(line, { x: textX, y: cursor, size: 6.5, font: fonts.regular, color: muted });
+      cursor -= 8;
     }
 
     // Bottom block: room and table, allergies, QR.

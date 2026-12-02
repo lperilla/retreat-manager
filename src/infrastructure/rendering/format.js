@@ -21,6 +21,35 @@ export function formatDateTime(date, timeZone) {
   return formatter.format(date);
 }
 
+const dayFormatter = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', day: 'numeric' });
+const monthFormatter = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', month: 'long' });
+
+/** @param {string} dateKey YYYY-MM-DD @returns {{ day: string, month: string, year: string }} */
+function dateParts(dateKey) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return { day: dayFormatter.format(date), month: monthFormatter.format(date), year: String(year) };
+}
+
+/**
+ * Dates of the retreat in Spanish, as short as the range allows:
+ * "12 al 14 de marzo de 2026", "28 de febrero al 2 de marzo de 2026", "12 de marzo de 2026".
+ * @param {string | null | undefined} startDate  YYYY-MM-DD.
+ * @param {string | null | undefined} endDate    YYYY-MM-DD, inclusive.
+ * @returns {string | null}  null when the retreat has no dates.
+ */
+export function formatDateRange(startDate, endDate) {
+  const from = startDate ?? endDate;
+  const to = endDate ?? startDate;
+  if (!from || !to) return null;
+  const a = dateParts(from);
+  if (from === to) return `${a.day} de ${a.month} de ${a.year}`;
+  const b = dateParts(to);
+  if (a.year !== b.year) return `${a.day} de ${a.month} de ${a.year} al ${b.day} de ${b.month} de ${b.year}`;
+  if (a.month !== b.month) return `${a.day} de ${a.month} al ${b.day} de ${b.month} de ${b.year}`;
+  return `${a.day} al ${b.day} de ${b.month} de ${b.year}`;
+}
+
 const numberFormatter = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 
 /**

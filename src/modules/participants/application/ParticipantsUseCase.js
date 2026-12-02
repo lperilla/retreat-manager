@@ -261,7 +261,7 @@ export class ParticipantsUseCase {
               .map((d) => (d.code === 'other' ? d.detail ?? DIETARY_CODES[d.type]?.[d.code] : DIETARY_CODES[d.type]?.[d.code]) ?? d.code)
           : [],
       }));
-    return { retreat: { name: retreat.name, organizer: retreat.organizer, logo: retreat.logo }, cards };
+    return { retreat: { name: retreat.name, organizer: retreat.organizer, startDate: retreat.startDate, endDate: retreat.endDate, logo: retreat.logo }, cards };
   }
 
   /** @param {{ id: string }} input */
