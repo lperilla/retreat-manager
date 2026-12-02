@@ -47,7 +47,7 @@ describe('loadConfig', () => {
     const bad = [
       { PORT: '99999' },
       { TZ: 'Mars/Base' },
-      { PERSISTENCE: 'sqlite' },
+      { PERSISTENCE: 'oracle' },
       { DEMO_MODE: 'maybe' },
       { LOG_LEVEL: 'loud' },
       { GMAIL_START_DATE: '22/11/2026' },
@@ -102,6 +102,25 @@ describe('createContainer', () => {
     const participants = await container.repositories.participantRepository.findAll();
     assert.deepEqual(participants.map((p) => p.id), ['ana-martin', 'juan-perez']);
     await container.close();
+  });
+
+  it('switches an installation from JSON to SQLite keeping its data, and keeps working after a restart', async () => {
+    const participantsFile = join(directory, 'participants-switch.json');
+    await writeFile(participantsFile, JSON.stringify([{ displayName: 'Ana Martín' }]));
+    const env = { DATA_DIR: join(directory, 'switch-data'), PARTICIPANTS_FILE: participantsFile };
+    const overrides = { logger: new NullLogger(), mailSource: { fetchChanges: async () => ({ letters: [], deletedMessageIds: [], nextCursor: 'x' }) } };
+
+    const before = await createContainer({ config: loadConfig({ ...env, PERSISTENCE: 'json' }), overrides });
+    await before.useCases.retreat.update({ name: 'Retiro de prueba', location: 'Ávila' });
+    await before.close();
+
+    for (let start = 0; start < 2; start += 1) {
+      const container = await createContainer({ config: loadConfig({ ...env, PERSISTENCE: 'sqlite' }), overrides });
+      const retreat = await container.useCases.retreat.get();
+      assert.deepEqual([retreat.name, retreat.location], ['Retiro de prueba', 'Ávila']);
+      assert.deepEqual((await container.repositories.participantRepository.findAll()).map((p) => p.id), ['ana-martin']);
+      await container.close();
+    }
   });
 
   it('builds the Gmail mail source from credentials.json + token.json without network access', async () => {

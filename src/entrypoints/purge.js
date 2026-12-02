@@ -41,7 +41,7 @@ async function main() {
   const includeFiles = args.has('--include-files');
   const includeParticipants = args.has('--include-participants');
   const target =
-    config.persistence === 'mongo' ? `${describeMongoTarget(config.mongo.uri)} (database "${config.mongo.db}")` : `${config.dataDir} (JSON files)`;
+    config.persistence === 'mongo' ? `${describeMongoTarget(config.mongo.uri)} (database "${config.mongo.db}")` : `${config.dataDir} (${config.persistence === 'sqlite' ? 'SQLite' : 'JSON files'})`;
 
   say('This will PERMANENTLY delete:');
   say('  - all letters (including soft-deleted ones)');

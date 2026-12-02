@@ -26,9 +26,9 @@ export class JsonSyncStateRepository {
    *   maxRuns?: number,
    * }} options
    */
-  constructor({ stateFilePath = null, runsFilePath = null, clock, runsTtlDays = 90, maxRuns = DEFAULT_MAX_RUNS }) {
-    this.#state = new JsonDocumentStore({ filePath: stateFilePath, idField: 'id' });
-    this.#runs = new JsonDocumentStore({ filePath: runsFilePath, idField: 'id' });
+  constructor({ stateFilePath = null, runsFilePath = null, stateStore = null, runsStore = null, clock, runsTtlDays = 90, maxRuns = DEFAULT_MAX_RUNS }) {
+    this.#state = stateStore ?? new JsonDocumentStore({ filePath: stateFilePath, idField: 'id' });
+    this.#runs = runsStore ?? new JsonDocumentStore({ filePath: runsFilePath, idField: 'id' });
     this.#clock = clock;
     this.#runsTtlDays = runsTtlDays;
     this.#maxRuns = maxRuns;

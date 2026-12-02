@@ -10,9 +10,9 @@ import { sortRecordsByName } from './records.js';
 export class JsonParticipantRecordRepository {
   #store;
 
-  /** @param {{ filePath?: string | null }} [options] */
-  constructor({ filePath = null } = {}) {
-    this.#store = new JsonDocumentStore({ filePath, idField: 'id' });
+  /** @param {{ filePath?: string | null, store?: { read: Function, write: Function } | null }} [options] */
+  constructor({ filePath = null, store = null } = {}) {
+    this.#store = store ?? new JsonDocumentStore({ filePath, idField: 'id' });
   }
 
   /** @param {string} retreatId */
@@ -80,9 +80,9 @@ export class JsonParticipantRecordRepository {
 export class JsonRetreatRepository {
   #store;
 
-  /** @param {{ filePath?: string | null }} [options] */
-  constructor({ filePath = null } = {}) {
-    this.#store = new JsonDocumentStore({ filePath, idField: 'id' });
+  /** @param {{ filePath?: string | null, store?: { read: Function, write: Function } | null }} [options] */
+  constructor({ filePath = null, store = null } = {}) {
+    this.#store = store ?? new JsonDocumentStore({ filePath, idField: 'id' });
   }
 
   findActive() {

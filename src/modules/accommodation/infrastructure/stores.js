@@ -28,8 +28,8 @@ export class JsonPlaceRepository {
   #create;
 
   /** @param {{ filePath?: string | null, create: (props: any) => any }} options */
-  constructor({ filePath = null, create }) {
-    this.#store = new JsonDocumentStore({ filePath, idField: 'id' });
+  constructor({ filePath = null, store = null, create }) {
+    this.#store = store ?? new JsonDocumentStore({ filePath, idField: 'id' });
     this.#create = create;
   }
 
@@ -73,9 +73,9 @@ export class JsonPlaceRepository {
 export class JsonAssignmentRepository {
   #store;
 
-  /** @param {{ filePath?: string | null }} [options] */
-  constructor({ filePath = null } = {}) {
-    this.#store = new JsonDocumentStore({ filePath, idField: 'participantId' });
+  /** @param {{ filePath?: string | null, store?: { read: Function, write: Function } | null }} [options] */
+  constructor({ filePath = null, store = null } = {}) {
+    this.#store = store ?? new JsonDocumentStore({ filePath, idField: 'participantId' });
   }
 
   /** @param {string} retreatId */

@@ -8,10 +8,10 @@ export class JsonPrintStatusRepository {
   #store;
 
   /**
-   * @param {{ filePath?: string | null }} [options]
+   * @param {{ filePath?: string | null, store?: { read: Function, write: Function } | null }} [options]
    */
-  constructor({ filePath = null } = {}) {
-    this.#store = new JsonDocumentStore({ filePath, idField: 'participantId' });
+  constructor({ filePath = null, store = null } = {}) {
+    this.#store = store ?? new JsonDocumentStore({ filePath, idField: 'participantId' });
   }
 
   findAll() {

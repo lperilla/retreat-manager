@@ -5,7 +5,7 @@ import { AppError } from '../domain/errors.js';
 import { assertTimeZone, zonedWallClockToInstant } from '../domain/services/time.js';
 
 const LOG_LEVELS = Object.freeze(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
-const PERSISTENCE_KINDS = Object.freeze(['mongo', 'json']);
+const PERSISTENCE_KINDS = Object.freeze(['mongo', 'json', 'sqlite']);
 
 /**
  * @typedef {Object} AppConfig
@@ -20,8 +20,8 @@ const PERSISTENCE_KINDS = Object.freeze(['mongo', 'json']);
  * @property {string}  exportDir
  * @property {string}  cacheDir
  * @property {number}  maxAttachmentMb
- * @property {'mongo' | 'json'} persistence
- * @property {string}  dataDir           Directory of the JSON stores (PERSISTENCE=json).
+ * @property {'mongo' | 'json' | 'sqlite'} persistence
+ * @property {string}  dataDir           Directory of the JSON stores (PERSISTENCE=json) and of the SQLite database (PERSISTENCE=sqlite).
  * @property {string}  participantsFile  Participants list loaded at startup (outside demo mode).
  * @property {{ uri: string, db: string, uriTest: string | null }} mongo
  * @property {{ intervalMinutes: number, minIntervalSeconds: number, lockTtlSeconds: number, runsTtlDays: number }} sync
@@ -138,7 +138,7 @@ export function loadConfig(env = process.env, { rootDir = process.cwd() } = {}) 
   }
 
   const persistence = text(env, 'PERSISTENCE', 'mongo').toLowerCase();
-  if (!PERSISTENCE_KINDS.includes(persistence)) throw invalid('PERSISTENCE', 'must be "mongo" or "json"');
+  if (!PERSISTENCE_KINDS.includes(persistence)) throw invalid('PERSISTENCE', 'must be "mongo", "json" or "sqlite"');
 
   const logLevel = text(env, 'LOG_LEVEL', 'info').toLowerCase();
   if (!LOG_LEVELS.includes(logLevel)) throw invalid('LOG_LEVEL', `must be one of ${LOG_LEVELS.join(', ')}`);
@@ -178,7 +178,7 @@ export function loadConfig(env = process.env, { rootDir = process.cwd() } = {}) 
     exportDir: path('EXPORT_DIR', './exports'),
     cacheDir: path('CACHE_DIR', './cache'),
     maxAttachmentMb: number(env, 'MAX_ATTACHMENT_MB', 15, { min: 1, max: 1024 }),
-    persistence: /** @type {'mongo' | 'json'} */ (persistence),
+    persistence: /** @type {'mongo' | 'json' | 'sqlite'} */ (persistence),
     dataDir,
     participantsFile: resolve(rootDir, text(env, 'PARTICIPANTS_FILE', resolve(dataDir, 'participants.json'))),
     mongo: Object.freeze({

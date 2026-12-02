@@ -8,10 +8,10 @@ export class JsonAssignmentOverrideRepository {
   #store;
 
   /**
-   * @param {{ filePath?: string | null }} [options]
+   * @param {{ filePath?: string | null, store?: { read: Function, write: Function } | null }} [options]
    */
-  constructor({ filePath = null } = {}) {
-    this.#store = new JsonDocumentStore({ filePath, idField: 'messageId' });
+  constructor({ filePath = null, store = null } = {}) {
+    this.#store = store ?? new JsonDocumentStore({ filePath, idField: 'messageId' });
   }
 
   findAll() {

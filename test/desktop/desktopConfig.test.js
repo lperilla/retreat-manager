@@ -28,7 +28,7 @@ describe('desktop server settings', () => {
     const plain = {};
     applyDefaults(plain, serverDefaults({ home: 'C:/datos', accessToken: newAccessToken() }));
     const config = loadConfig(plain, { rootDir: 'C:/datos' });
-    assert.equal(config.persistence, 'json');
+    assert.equal(config.persistence, 'sqlite');
     assert.doesNotThrow(() => assertWebSecurity(config)); // the generated code is long enough for the network
   });
 

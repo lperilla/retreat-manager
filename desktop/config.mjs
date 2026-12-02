@@ -41,8 +41,8 @@ export function newAccessToken() {
 }
 
 /**
- * Defaults of the desktop server: data in the user's profile, JSON files (no database to
- * install) and reachable from the local network, protected by the access code. They only fill
+ * Defaults of the desktop server: data in the user's profile, SQLite (a single file, nothing to
+ * install; JSON data of earlier versions is imported on first start) and reachable from the local network, protected by the access code. They only fill
  * what is not already set, so a `.env` in the data folder can still choose MongoDB
  * (PERSISTENCE=mongo + MONGODB_URI), another port, etc.
  * @param {{ home: string, accessToken: string }} options
@@ -51,7 +51,7 @@ export function newAccessToken() {
 export function serverDefaults({ home, accessToken }) {
   return {
     RETREAT_HOME: home,
-    PERSISTENCE: 'json',
+    PERSISTENCE: 'sqlite',
     HOST: '0.0.0.0',
     PORT: String(DEFAULT_PORT),
     ACCESS_TOKEN: accessToken,

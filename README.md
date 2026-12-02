@@ -49,7 +49,7 @@ El panel **nunca lee Gmail directamente**: todo se lee de la base de datos local
 ## Requisitos
 
 - **Node.js 22 o superior.**
-- **MongoDB 7** (recomendado). La forma más sencilla es Docker o Podman con el `docker-compose.yml` incluido. Alternativa sin base de datos: `PERSISTENCE=json`.
+- **MongoDB 7** (recomendado). La forma más sencilla es Docker o Podman con el `docker-compose.yml` incluido. Alternativa sin base de datos: `PERSISTENCE=sqlite` (un solo archivo local) o `PERSISTENCE=json`.
 - Una **cuenta de Gmail o Google Workspace** con el buzón que recibe las cartas, y acceso a Google Cloud Console para crear las credenciales OAuth.
 - Un navegador moderno. Bootstrap y la fuente Inter (licencia SIL OFL) van incluidos en el proyecto (`vendor/`), así que **el panel funciona sin internet**; solo la sincronización necesita conexión.
 - **Logo**: dos caminantes (los discípulos de Emaús), en `src/infrastructure/web/public/img/` (`logo.svg` para la barra y el acceso, `favicon.svg` para la pestaña). Los iconos PNG se regeneran con `node scripts/generate-icons.js`.
@@ -159,7 +159,17 @@ Espera a que aparezca `healthy`. Con Podman se usan los mismos comandos con `pod
 
 Los índices se crean solos al arrancar. Se usan estas colecciones: `letters`, `participants`, `assignment_overrides`, `print_status`, `sync_state` y `sync_runs` (esta última con caducidad automática según `SYNC_RUNS_TTL_DAYS`).
 
-**Alternativa sin MongoDB**: `PERSISTENCE=json` guarda ficheros en `data/db/`. Sirve para un solo proceso: si hay más de un proceso, usa MongoDB, porque el bloqueo de sincronización solo funciona entre procesos con Mongo.
+**Alternativa sin MongoDB**: `PERSISTENCE=sqlite` guarda todo en un único archivo, `data/retreat.sqlite` (es lo que usa la app de escritorio). Si `data/db/` tiene los JSON de una instalación anterior, se importan **una sola vez** al arrancar: antes se copian a `data/db-backup-<fecha>/`, se verifica la importación y los JSON originales no se borran. Si la migración falla, la app no arranca y los JSON quedan intactos. La carpeta `data/` debe estar en un disco local (no en una unidad de red).
+
+**Copia de seguridad y restauración (SQLite)**, con la aplicación parada:
+
+```bash
+npm run db:tools -- backup [archivo]      # copia consistente de la base
+npm run db:tools -- export-json [carpeta] # exporta al formato JSON anterior
+npm run db:tools -- restore <archivo>     # valida la copia y restaura (guarda antes una copia del estado actual)
+```
+
+`PERSISTENCE=json` guarda ficheros en `data/db/`. Sirve para un solo proceso: si hay más de un proceso, usa MongoDB, porque el bloqueo de sincronización solo funciona entre procesos con Mongo.
 
 ## Configuración OAuth2 en Google Cloud
 
@@ -415,7 +425,7 @@ El menú **Configuración** permite cambiar y guardar sin editar `.env`: las eti
 
 Para usuarios finales, el servidor se distribuye como una aplicación de Windows (Electron) que arranca el servidor dentro de la propia app: sin Node.js, sin MongoDB y sin terminal. Los demás dispositivos entran con el navegador. Guías: [instalar el servidor](docs/INSTALACION-SERVIDOR.md) y [usuarios](docs/GUIA-USUARIOS.md).
 
-- Datos en `%APPDATA%\Retreat Manager\server` (`RETREAT_HOME`), en archivos JSON por defecto. Un `.env` en esa carpeta tiene prioridad (por ejemplo `PERSISTENCE=mongo` y `MONGODB_URI`, o `PORT`).
+- Datos en `%APPDATA%\Retreat Manager\server` (`RETREAT_HOME`), en una base SQLite (`retreat.sqlite`) por defecto; los datos JSON de versiones anteriores se importan solos la primera vez. Un `.env` en esa carpeta tiene prioridad (por ejemplo `PERSISTENCE=mongo` y `MONGODB_URI`, o `PORT`).
 - Escucha en la red local con un código de acceso generado la primera vez; la dirección para los demás aparece en el título de la ventana, en una notificación al arrancar y en **Archivo → Cómo entran los demás**.
 - **Archivo → Conectar con Gmail** hace lo mismo que `npm run auth`, eligiendo `credentials.json` con un diálogo.
 - Registro en `server\logs\servidor.log`.
@@ -626,8 +636,8 @@ Todas están en `.env.example`, comentadas.
 | `EXPORT_DIR` | `./exports` | Carpeta de exportaciones. |
 | `CACHE_DIR` | `./cache` | Caché de adjuntos. |
 | `MAX_ATTACHMENT_MB` | `15` | Tamaño máximo de adjunto que se procesa. |
-| `PERSISTENCE` | `mongo` | `mongo` o `json`. |
-| `DATA_DIR` | `./data` | Ficheros de `PERSISTENCE=json`. |
+| `PERSISTENCE` | `mongo` | `mongo`, `sqlite` o `json`. |
+| `DATA_DIR` | `./data` | Ficheros de `PERSISTENCE=json` y base `retreat.sqlite` de `PERSISTENCE=sqlite`. |
 | `MONGODB_URI` | — | Conexión a MongoDB (con usuario y contraseña). |
 | `MONGODB_DB` | `retreat_mail` | Base de datos. |
 | `MONGODB_URI_TEST` | — | Activa los tests de integración con MongoDB. |

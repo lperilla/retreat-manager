@@ -17,6 +17,7 @@
     "auth": "node src/entrypoints/auth.js",
     "test": "node --test \"test/**/*.test.js\"",
     "db:purge": "node src/entrypoints/purge.js",
+    "db:tools": "node src/entrypoints/db.js",
     "demo:walkthrough": "node scripts/demo-walkthrough.js",
     "seed:gmail": "node scripts/seed-gmail.js",
     "desktop": "electron desktop/main.mjs",

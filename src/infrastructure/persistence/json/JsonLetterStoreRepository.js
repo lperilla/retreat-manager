@@ -12,10 +12,10 @@ export class JsonLetterStoreRepository {
   #store;
 
   /**
-   * @param {{ filePath?: string | null }} [options]
+   * @param {{ filePath?: string | null, store?: { read: Function, write: Function } | null }} [options]
    */
-  constructor({ filePath = null } = {}) {
-    this.#store = new JsonDocumentStore({ filePath, idField: 'messageId' });
+  constructor({ filePath = null, store = null } = {}) {
+    this.#store = store ?? new JsonDocumentStore({ filePath, idField: 'messageId' });
   }
 
   /**
@@ -56,9 +56,9 @@ export class JsonLetterStoreRepository {
   assignRetreat(retreatId) {
     return this.#store.write((documents) => {
       let count = 0;
-      for (const document of documents.values()) {
+      for (const [messageId, document] of documents) {
         if (document.retreatId) continue;
-        document.retreatId = retreatId;
+        documents.set(messageId, { ...document, retreatId });
         count += 1;
       }
       return count;

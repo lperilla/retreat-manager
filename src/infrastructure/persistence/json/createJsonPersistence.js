@@ -13,7 +13,7 @@ import { JsonAssignmentRepository, JsonPlaceRepository } from '../../../modules/
 
 /**
  * @typedef {Object} PersistenceAdapters
- * @property {string} kind  'json' | 'memory' | 'mongo'
+ * @property {string} kind  'json' | 'memory' | 'mongo' | 'sqlite'
  * @property {import('../../../application/ports/LetterStoreRepositoryPort.js').LetterStoreRepositoryPort} letterStore
  * @property {import('../../../application/ports/SyncStateRepositoryPort.js').SyncStateRepositoryPort} syncStateRepository
  * @property {import('../../../application/ports/ParticipantRepositoryPort.js').ParticipantRepositoryPort} participantRepository
@@ -32,41 +32,51 @@ import { JsonAssignmentRepository, JsonPlaceRepository } from '../../../modules/
  */
 
 /**
- * JSON-file persistence under `directory`, or pure in-memory persistence when `directory`
- * is null (demo mode and tests).
+ * Repositories over document stores. By default the stores are JSON files under `directory`
+ * (or pure in-memory stores when `directory` is null: demo mode and tests). `storeFor` swaps
+ * the document store of every collection (the SQLite persistence passes its own), so the
+ * repositories are the same whatever the storage is.
  * @param {{
  *   directory: string | null,
  *   clock: import('../../../application/ports/ClockPort.js').ClockPort,
  *   runsTtlDays?: number,
+ *   storeFor?: ((collection: string) => { read: Function, write: Function }) | null,
+ *   kind?: string | null,
+ *   onClose?: (() => Promise<void> | void) | null,
  * }} options
  * @returns {PersistenceAdapters}
  */
-export function createJsonPersistence({ directory, clock, runsTtlDays = 90 }) {
+export function createJsonPersistence({ directory, clock, runsTtlDays = 90, storeFor = null, kind = null, onClose = null }) {
   const file = (/** @type {string} */ name) => (directory ? join(directory, name) : null);
+  /** Where a collection lives: the injected store, or its JSON file. */
+  const source = (/** @type {string} */ collection) => (storeFor ? { store: storeFor(collection) } : { filePath: file(`${collection}.json`) });
   // participant_records.json, not participants.json: that name is the hand-written
   // participants list (PARTICIPANTS_FILE) in the same data folder.
-  const participantRecords = new JsonParticipantRecordRepository({ filePath: file('participant_records.json') });
-  const retreats = new JsonRetreatRepository({ filePath: file('retreats.json') });
+  const participantRecords = new JsonParticipantRecordRepository(source('participant_records'));
+  const retreats = new JsonRetreatRepository(source('retreats'));
   return {
-    kind: directory ? 'json' : 'memory',
-    letterStore: new JsonLetterStoreRepository({ filePath: file('letters.json') }),
+    kind: kind ?? (directory ? 'json' : 'memory'),
+    letterStore: new JsonLetterStoreRepository(source('letters')),
     syncStateRepository: new JsonSyncStateRepository({
-      stateFilePath: file('sync_state.json'),
-      runsFilePath: file('sync_runs.json'),
+      ...(storeFor
+        ? { stateStore: storeFor('sync_state'), runsStore: storeFor('sync_runs') }
+        : { stateFilePath: file('sync_state.json'), runsFilePath: file('sync_runs.json') }),
       clock,
       runsTtlDays,
     }),
     participantRepository: new ParticipantDirectory({ records: participantRecords, retreats, clock }),
     participantRecords,
     retreats,
-    rooms: new JsonPlaceRepository({ filePath: file('rooms.json'), create: createRoom }),
-    tables: new JsonPlaceRepository({ filePath: file('tables.json'), create: createTable }),
-    roomAssignments: new JsonAssignmentRepository({ filePath: file('room_assignments.json') }),
-    tableAssignments: new JsonAssignmentRepository({ filePath: file('table_assignments.json') }),
-    printStatusRepository: new JsonPrintStatusRepository({ filePath: file('print_status.json') }),
-    overrideRepository: new JsonAssignmentOverrideRepository({ filePath: file('assignment_overrides.json') }),
-    labelStateRepository: new JsonLabelStateRepository({ filePath: file('mail_label_states.json') }),
-    auditLogRepository: new JsonAuditLogRepository({ filePath: file('audit_log.json') }),
-    async close() {},
+    rooms: new JsonPlaceRepository({ ...source('rooms'), create: createRoom }),
+    tables: new JsonPlaceRepository({ ...source('tables'), create: createTable }),
+    roomAssignments: new JsonAssignmentRepository(source('room_assignments')),
+    tableAssignments: new JsonAssignmentRepository(source('table_assignments')),
+    printStatusRepository: new JsonPrintStatusRepository(source('print_status')),
+    overrideRepository: new JsonAssignmentOverrideRepository(source('assignment_overrides')),
+    labelStateRepository: new JsonLabelStateRepository(source('mail_label_states')),
+    auditLogRepository: new JsonAuditLogRepository(source('audit_log')),
+    async close() {
+      await onClose?.();
+    },
   };
 }

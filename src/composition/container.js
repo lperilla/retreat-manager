@@ -59,6 +59,8 @@ import { RetreatUseCase } from '../modules/participants/application/RetreatUseCa
 import { AccommodationUseCase } from '../modules/accommodation/application/AccommodationUseCase.js';
 import { AssignmentRepositoryPort, PlaceRepositoryPort } from '../modules/accommodation/application/ports.js';
 import { createMongoPersistence } from '../infrastructure/persistence/mongo/createMongoPersistence.js';
+import { DATABASE_FILE } from '../infrastructure/persistence/sqlite/collections.js';
+import { createSqlitePersistence } from '../infrastructure/persistence/sqlite/createSqlitePersistence.js';
 import { FileExportStorage } from '../infrastructure/rendering/FileExportStorage.js';
 import { AttachmentsPdfRenderer } from '../infrastructure/rendering/AttachmentsPdfRenderer.js';
 import { HtmlPacketRenderer } from '../infrastructure/rendering/HtmlPacketRenderer.js';
@@ -100,6 +102,18 @@ const persistenceFactories = new Map([
     'json',
     async ({ config, clock }) =>
       createJsonPersistence({ directory: join(config.dataDir, 'db'), clock, runsTtlDays: config.sync.runsTtlDays }),
+  ],
+  [
+    // The JSON files of an existing installation (data/db) are imported once, automatically.
+    'sqlite',
+    async ({ config, clock, logger }) =>
+      createSqlitePersistence({
+        filePath: join(config.dataDir, DATABASE_FILE),
+        jsonDirectory: join(config.dataDir, 'db'),
+        clock,
+        logger,
+        runsTtlDays: config.sync.runsTtlDays,
+      }),
   ],
 ]);
 
