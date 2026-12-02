@@ -1,8 +1,9 @@
 ## Novedades
 
-<!-- BORRADOR: escribe aquí las novedades para los usuarios y borra este comentario. Debajo de todo, GitHub añade la lista de PRs como referencia. -->
-
-- 
+- **Base de datos más segura:** los datos del retiro se guardan ahora en una base SQLite local. Cada cambio se escribe al instante, sin reescribir todo el archivo, y es más difícil perder datos si el ordenador se apaga de golpe.
+- **Migración automática:** al abrir la versión nueva, los datos de la versión anterior se importan solos y se verifican. Los archivos antiguos se conservan.
+- **Copia de seguridad, restauración y exportación a JSON** desde la línea de comandos (`npm run db:tools`).
+- **Lectura de cartas más rápida:** el panel y los listados cargan mucho más ágiles cuando hay muchas cartas.
 
 ## Qué descargar
 
@@ -29,7 +30,8 @@ Solo se instala en **un ordenador, el servidor**. Los demás entran con el naveg
 
 ## Estado de esta versión
 
-<!-- BORRADOR: indica qué se ha probado a mano (Windows, Linux) y qué no. -->
+- Probado con la batería de tests automáticos y comprobado que Electron incluye SQLite.
+- Pendiente de probar a mano: instalación y migración en Windows y en Linux, y la vista previa de las tarjetas en la app de escritorio.
 
 ## Comprobar la descarga (SHA-256)
 
