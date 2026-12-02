@@ -10,6 +10,12 @@ import { JsonDocumentStore, toPlain } from './JsonDocumentStore.js';
  */
 export class JsonLetterStoreRepository {
   #store;
+  /**
+   * Letters already built, keyed by the stored document. Documents are replaced, never mutated,
+   * so a letter is rebuilt only when its document changes; entries die with their document.
+   * @type {WeakMap<object, import('../../../domain/entities/Letter.js').Letter>}
+   */
+  #built = new WeakMap();
 
   /**
    * @param {{ filePath?: string | null, store?: { read: Function, write: Function } | null }} [options]
@@ -18,12 +24,22 @@ export class JsonLetterStoreRepository {
     this.#store = store ?? new JsonDocumentStore({ filePath, idField: 'messageId' });
   }
 
+  /** @param {Record<string, any>} document */
+  #letterOf(document) {
+    let letter = this.#built.get(document);
+    if (!letter) {
+      letter = createLetter(document);
+      this.#built.set(document, letter);
+    }
+    return letter;
+  }
+
   /**
    * @param {ReadonlyMap<string, Record<string, any>>} documents
    * @returns {import('../../../domain/entities/Letter.js').Letter[]}
    */
   #all(documents) {
-    return [...documents.values()].map((document) => createLetter(document));
+    return [...documents.values()].map((document) => this.#letterOf(document));
   }
 
   /** @param {import('../../../domain/entities/Letter.js').Letter[]} letters */
@@ -112,7 +128,7 @@ export class JsonLetterStoreRepository {
   findById(messageId) {
     return this.#store.read((documents) => {
       const document = documents.get(messageId);
-      return document ? createLetter(document) : null;
+      return document ? this.#letterOf(document) : null;
     });
   }
 
