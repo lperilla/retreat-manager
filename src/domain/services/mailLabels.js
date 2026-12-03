@@ -1,8 +1,7 @@
 import { AssignmentStatus } from '../constants.js';
 import { isLetterPrinted } from '../entities/PrintStatus.js';
 
-/** Status labels: every letter without an identified participant is "received"; one that needs a person is also "to review". */
-export const RECEIVED_LABEL = 'Recibidos';
+/** Status label of a letter without an identified participant that needs a person. Letters without a participant otherwise just stay in the inbox (Gmail's own "Recibidos"). */
 export const REVIEW_LABEL = 'Revisar';
 
 /**
@@ -24,9 +23,9 @@ export function participantLabelName(prefix, participant) {
 
 /**
  * Labels a letter should carry in Gmail, from the local database (the source of truth).
- * - Identified participant(s): their labels, and neither "Recibidos" nor "Revisar".
- * - Not identified: "Recibidos", plus "Revisar" while the letter waits for a person (NEEDS_REVIEW);
- *   a letter staff marked as nobody's (UNASSIGNED) keeps only "Recibidos".
+ * - Identified participant(s): their labels, and not "Revisar".
+ * - Not identified: "Revisar" while the letter waits for a person (NEEDS_REVIEW); no label at all for a letter
+ *   staff marked as nobody's (UNASSIGNED). Without labels it simply stays in the inbox.
  * The printed label requires every participant of the letter to have it printed.
  * `archive` (move out of the inbox) is independent of the labels: it only follows `moveEnabled`.
  * @param {{
@@ -47,8 +46,8 @@ export function desiredLabels({ letter, participantsById, printStatusById, prefi
     identified.length > 0
       ? identified
       : letter.assignment.status === AssignmentStatus.UNASSIGNED
-        ? [RECEIVED_LABEL]
-        : [RECEIVED_LABEL, REVIEW_LABEL];
+        ? []
+        : [REVIEW_LABEL];
   const printed =
     participants.length > 0 && participants.every((participant) => isLetterPrinted(printStatusById.get(participant.id), letter));
   return { labels, printed, archive: moveEnabled && identified.length > 0 };

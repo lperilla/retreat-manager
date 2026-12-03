@@ -68,14 +68,14 @@ async function labelledContainer() {
 }
 
 describe('Gmail labels: sync, manual assignment and printed label', () => {
-  it('labels assigned letters after a sync and marks the ones to review as Recibidos + Revisar', async () => {
+  it('labels assigned letters after a sync and marks the ones to review as Revisar', async () => {
     const { container, labelPort } = await labelledContainer();
     await container.useCases.syncMailbox.execute();
 
     assert.deepEqual(labelPort.labelsOf('u1'), ['Retiro/Juan Pérez']);
     assert.deepEqual(labelPort.labelsOf('u2'), ['Retiro/Juan Pérez']); // letter with attachment
     assert.deepEqual(labelPort.labelsOf('u3'), ['Retiro/Juan Pérez', 'Retiro/Lucía Fernández']);
-    assert.deepEqual(labelPort.labelsOf('u4'), ['Recibidos', 'Revisar']); // ambiguous: waits for a person
+    assert.deepEqual(labelPort.labelsOf('u4'), ['Revisar']); // ambiguous: waits for a person
 
     const state = await container.repositories.labelStateRepository.findByMessageIds(['u1']);
     assert.equal(state[0].error, null);
@@ -445,34 +445,34 @@ async function containerWithMove(moveEnabled) {
 
 const withoutInbox = (labels) => labels.filter((name) => name !== 'INBOX');
 
-describe('Recibidos / Revisar labels', () => {
-  it('identified participant: participant label, no Recibidos and no Revisar', async () => {
+describe('Revisar label', () => {
+  it('identified participant: participant label, and no Revisar', async () => {
     const { container, labelPort } = await labelledContainer();
     await container.useCases.syncMailbox.execute();
     assert.deepEqual(labelPort.labelsOf('u1'), ['Retiro/Juan Pérez']);
   });
 
-  it('not identified: keeps Recibidos, adds Revisar and assigns no participant label', async () => {
+  it('not identified: stays in the inbox with only Revisar and assigns no participant label', async () => {
     const { container, labelPort } = await labelledContainer();
     await container.useCases.syncMailbox.execute();
-    assert.deepEqual(labelPort.labelsOf('u4'), ['Recibidos', 'Revisar']);
+    assert.deepEqual(labelPort.labelsOf('u4'), ['Revisar']);
   });
 
   it('a letter in Revisar that is assigned later ends with only the participant label', async () => {
     const { container, labelPort } = await labelledContainer();
     await container.useCases.syncMailbox.execute();
-    assert.deepEqual(labelPort.labelsOf('u4'), ['Recibidos', 'Revisar']);
+    assert.deepEqual(labelPort.labelsOf('u4'), ['Revisar']);
     await container.useCases.reviewAssignment.assign({ messageId: 'u4', participantIds: ['maria-lopez'], actor: 'Carmen' });
     assert.deepEqual(labelPort.labelsOf('u4'), ['Retiro/María López']);
     const state = (await container.repositories.labelStateRepository.findByMessageIds(['u4']))[0];
     assert.deepEqual(state.labels, ['Retiro/María López']);
   });
 
-  it('a letter staff marked as nobody\'s keeps Recibidos but is no longer pending review (domain rule)', () => {
+  it('a letter staff marked as nobody\'s has no label and is no longer pending review (domain rule)', () => {
     const letter = (status) => ({ assignment: { participantIds: [], status } });
     const input = { participantsById: new Map(), printStatusById: new Map(), prefix: '' };
-    assert.deepEqual(desiredLabels({ ...input, letter: letter('UNASSIGNED') }).labels, ['Recibidos']);
-    assert.deepEqual(desiredLabels({ ...input, letter: letter('NEEDS_REVIEW') }).labels, ['Recibidos', 'Revisar']);
+    assert.deepEqual(desiredLabels({ ...input, letter: letter('UNASSIGNED') }).labels, []);
+    assert.deepEqual(desiredLabels({ ...input, letter: letter('NEEDS_REVIEW') }).labels, ['Revisar']);
   });
 });
 
@@ -482,7 +482,7 @@ describe('optional move out of the inbox', () => {
     await container.useCases.syncMailbox.execute();
     assert.deepEqual(labelPort.labelsOf('u1'), ['Retiro/Juan Pérez']);
     assert.deepEqual(labelPort.labelsOf('u3'), ['Retiro/Juan Pérez', 'Retiro/Lucía Fernández']);
-    assert.deepEqual(labelPort.labelsOf('u4'), ['INBOX', 'Recibidos', 'Revisar']);
+    assert.deepEqual(labelPort.labelsOf('u4'), ['INBOX', 'Revisar']);
     const state = await container.repositories.labelStateRepository.findAll();
     assert.deepEqual(state.filter((s) => s.archived).map((s) => s.messageId).sort(), ['u1', 'u2', 'u3']);
 
@@ -496,7 +496,7 @@ describe('optional move out of the inbox', () => {
     await container.useCases.syncMailbox.execute();
     for (const id of ['u1', 'u2', 'u3', 'u4']) assert.ok(labelPort.labelsOf(id).includes('INBOX'), id);
     assert.deepEqual(withoutInbox(labelPort.labelsOf('u1')), ['Retiro/Juan Pérez']);
-    assert.deepEqual(withoutInbox(labelPort.labelsOf('u4')), ['Recibidos', 'Revisar']);
+    assert.deepEqual(withoutInbox(labelPort.labelsOf('u4')), ['Revisar']);
     assert.equal((await container.repositories.labelStateRepository.findAll()).some((s) => s.archived), false);
     await container.useCases.reviewAssignment.assign({ messageId: 'u4', participantIds: ['maria-lopez'], actor: 'Carmen' });
     assert.deepEqual(labelPort.labelsOf('u4'), ['INBOX', 'Retiro/María López']);

@@ -34,7 +34,7 @@ const HELP = {
   labelsEnabled:
     'Qué es: un interruptor general. Qué hace: si está activado, la aplicación crea en Gmail una etiqueta por participante y la pone en sus correos; también pone la etiqueta de «impresas» cuando se imprimen. Para qué sirve: poder ver y filtrar las cartas directamente en Gmail. Necesita un permiso más amplio de Gmail: tras activarlo y guardar, pulsa «Conceder permiso» (aparece en esta pantalla).',
   moveEnabled:
-    'Qué es: un interruptor independiente de las etiquetas. Qué hace: si está activado, los correos asignados a un participante salen de la bandeja de entrada de Gmail (quedan bajo su etiqueta). Los que siguen pendientes (Recibidos + Revisar) no se mueven. Si está desactivado, los correos no se mueven, pero se etiquetan igual. Al desactivarlo no se devuelven a la bandeja los ya movidos.',
+    'Qué es: un interruptor independiente de las etiquetas. Qué hace: si está activado, los correos asignados a un participante salen de la bandeja de entrada de Gmail (quedan bajo su etiqueta). Los que siguen pendientes (Revisar) no se mueven. Si está desactivado, los correos no se mueven, pero se etiquetan igual. Al desactivarlo no se devuelven a la bandeja los ya movidos.',
   letterSheetEnabled:
     'Qué es: un interruptor. Qué hace: si está activado, tras cada búsqueda automática de cartas la aplicación actualiza una hoja de Google que ella misma crea en tu Drive, con las cartas recibidas e impresas de cada participante (solo nombre y números). Para qué sirve: que otras personas vean cómo va el retiro sin entrar en la aplicación; la hoja se comparte desde Drive. Necesita un permiso de Google (botón «Conceder permiso») y la API de Google Sheets activada.',
   labelPrefix:

@@ -1,7 +1,7 @@
 import { createAuditEntry } from '../../domain/entities/AuditEntry.js';
 import { createMailLabelState } from '../../domain/entities/MailLabelState.js';
 import { AppError } from '../../domain/errors.js';
-import { RECEIVED_LABEL, REVIEW_LABEL, desiredLabels } from '../../domain/services/mailLabels.js';
+import { REVIEW_LABEL, desiredLabels } from '../../domain/services/mailLabels.js';
 import { normalizeActor } from '../services/MailChangeRecorder.js';
 import { describeError } from '../services/errorDescription.js';
 
@@ -10,7 +10,7 @@ const CHUNK = 100;
 const INBOX = 'INBOX';
 
 /**
- * Pushes to Gmail the labels each letter should carry (participant label or Recibidos/Revisar, plus the printed label).
+ * Pushes to Gmail the labels each letter should carry (participant label or Revisar, plus the printed label).
  * Moving out of the inbox is optional (`moveEnabled`) and independent: it never changes which labels are applied.
  *
  * Idempotent: the local database decides what each message should have; `MailLabelState`
@@ -160,7 +160,7 @@ export class SyncMailLabelsUseCase {
     const summary = { checked: 0, applied: 0, unchanged: 0, failed: 0, deletedLabels: /** @type {string[]} */ ([]), errors: /** @type {Array<{ messageId: string, error: string }>} */ ([]) };
     /** @type {Array<{ letter: any, desired: { labels: string[], printed: boolean, archive: boolean }, archive: boolean, change: import('../ports/MailLabelPort.js').LabelChange, added: string[], removed: string[] }>} */
     const pending = [];
-    const allDesired = new Set([this.#printedLabel, RECEIVED_LABEL, REVIEW_LABEL]);
+    const allDesired = new Set([this.#printedLabel, REVIEW_LABEL]);
     /** Label names removed from messages in this run (candidates to delete when nobody uses them). */
     const removedNames = new Set();
     /** @type {import('../../domain/entities/MailLabelState.js').MailLabelState[]} */
