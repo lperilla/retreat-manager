@@ -25,9 +25,9 @@ describe('demo mode', () => {
 
     assert.equal(result.added, 23);
     assert.equal(kpis.participantCount, 18);
-    assert.equal(kpis.totalLetters, 23);
+    assert.equal(kpis.totalLetters, 22); // the demo's automatic reply is not counted
     assert.equal(kpis.reviewQueueSize, 3);
-    assert.deepEqual(ids(kpis.mostLetters.participants), ['lucia-fernandez', 'pablo-ortega']);
+    assert.deepEqual(ids(kpis.mostLetters.participants), ['lucia-fernandez']); // Pablo's automatic reply is not counted
     assert.equal(kpis.mostLetters.count, 3);
     assert.deepEqual(ids(kpis.zeroLetterParticipants), ['claudia-molina', 'hugo-serrano', 'raul-dominguez']);
     assert.equal(kpis.fewestLetters.count, 0);
@@ -92,9 +92,9 @@ describe('demo mode', () => {
     assert.equal(wave3.added, 3);
     assert.equal(wave3.deleted, 1);
     const { kpis } = await container.useCases.getDashboardOverview.execute();
-    assert.equal(kpis.totalLetters, 29);
+    assert.equal(kpis.totalLetters, 28);
     assert.equal(kpis.reviewQueueSize, 2);
-    assert.deepEqual(ids(kpis.mostLetters.participants), ['pablo-ortega']);
+    assert.deepEqual(ids(kpis.mostLetters.participants), ['lucia-fernandez', 'pablo-ortega']);
 
     const idle = await sync.execute();
     assert.equal(idle.added + idle.updated + idle.deleted, 0);

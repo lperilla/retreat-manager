@@ -3,7 +3,7 @@
  * The optional `afterDate` filter is EXCLUSIVE and evaluated in the configured time zone.
  */
 import { DEFAULTS } from '../constants.js';
-import { isAssignedTo, isLetterActive } from '../entities/Letter.js';
+import { isAssignedTo, isLetterCounted } from '../entities/Letter.js';
 import { activeUniqueLetters } from './counting.js';
 import { assertTimeZone, isAfterCriterion, parseAfterDate, toZonedDateKey } from './time.js';
 
@@ -84,7 +84,7 @@ export function groupLettersByLocalDay(letters, timeZone = DEFAULTS.TIME_ZONE) {
   assertTimeZone(timeZone);
   /** @type {Array<{ dateKey: string, letters: T[] }>} */
   const days = [];
-  for (const letter of sortChronologically(letters.filter(isLetterActive))) {
+  for (const letter of sortChronologically(letters.filter(isLetterCounted))) {
     const dateKey = toZonedDateKey(letter.receivedAt, timeZone);
     const last = days[days.length - 1];
     if (last && last.dateKey === dateKey) last.letters.push(letter);

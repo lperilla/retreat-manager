@@ -279,7 +279,7 @@ describe('web API', () => {
     assert.equal(status.lastResult.added, 23);
 
     const overview = await (await app.fetch('/api/dashboard')).json();
-    assert.equal(overview.kpis.totalLetters, 23);
+    assert.equal(overview.kpis.totalLetters, 22);
     assert.equal(overview.directory.rows.length, 18);
 
     const lucia = await (await app.fetch('/api/participants/lucia-fernandez/letters?afterDate=2026-11-18')).json();
@@ -299,7 +299,7 @@ describe('web API', () => {
     assert.deepEqual(search.results.map((r) => r.messageId), ['demo-w1-02']);
 
     const fresh = await (await app.fetch('/api/letters/new')).json();
-    assert.equal(fresh.total, 23);
+    assert.equal(fresh.total, 22);
     assert.equal((await (await app.post('/api/letters/seen', { participantId: 'juan-martinez' })).json()).updated, 2);
 
     const runs = await (await app.fetch('/api/sync/runs')).json();

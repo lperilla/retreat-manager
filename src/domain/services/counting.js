@@ -2,7 +2,7 @@
  * Counting rules:
  * - total letters, participants with >= 1 letter, participants with 0;
  * - "most" and "fewest" return ALL tied participants; "fewest" includes 0-letter participants;
- * - soft-deleted letters are excluded from every count;
+ * - soft-deleted letters and automatic replies (confirmed by header) are excluded from every count;
  * - NEEDS_REVIEW / UNASSIGNED letters count for nobody (but are part of the total);
  * - letters are deduplicated by messageId.
  */
@@ -11,13 +11,13 @@ import { compareParticipantsByName } from '../entities/Participant.js';
 import {
   assignedParticipantIds,
   hasWarningFlags,
-  isLetterActive,
+  isLetterCounted,
   isNewLetter,
 } from '../entities/Letter.js';
 import { createRetreatSummary } from '../entities/RetreatSummary.js';
 
 /**
- * Active letters, deduplicated by messageId (the last occurrence wins).
+ * Counted letters (not deleted, not automatic replies), deduplicated by messageId (the last occurrence wins).
  * @template {import('../entities/Letter.js').Letter} T
  * @param {readonly T[]} letters
  * @returns {T[]}
@@ -26,7 +26,7 @@ export function activeUniqueLetters(letters) {
   /** @type {Map<string, T>} */
   const byId = new Map();
   for (const letter of letters) byId.set(letter.messageId, letter);
-  return [...byId.values()].filter(isLetterActive);
+  return [...byId.values()].filter(isLetterCounted);
 }
 
 /**

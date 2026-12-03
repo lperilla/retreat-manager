@@ -1,3 +1,4 @@
+import { isAutoReply } from '../../domain/entities/Letter.js';
 import { AppError } from '../../domain/errors.js';
 import { toZonedDateKey } from '../../domain/services/time.js';
 
@@ -60,6 +61,7 @@ export class GetLetterStatsUseCase {
     for (let time = fromTime; time <= toTime; time += DAY_MS) counts.set(new Date(time).toISOString().slice(0, 10), 0);
     let total = 0;
     for (const letter of await this.#letters.findAll()) {
+      if (isAutoReply(letter)) continue;
       const key = toZonedDateKey(letter.receivedAt, this.#timeZone);
       if (!counts.has(key)) continue;
       counts.set(key, /** @type {number} */ (counts.get(key)) + 1);

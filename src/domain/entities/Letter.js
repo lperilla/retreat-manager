@@ -1,4 +1,4 @@
-import { FlagType, WARNING_FLAG_TYPES } from '../constants.js';
+import { DEFAULTS, FlagType, WARNING_FLAG_TYPES } from '../constants.js';
 import { AppError } from '../errors.js';
 import { createAssignment, isAssigned, needsReviewAssignment } from './Assignment.js';
 
@@ -13,7 +13,7 @@ import { createAssignment, isAssigned, needsReviewAssignment } from './Assignmen
  */
 
 /**
- * Heuristic flag. Flags never discard a letter.
+ * Heuristic flag. Flags never delete a letter; only a header-confirmed AUTO_REPLY leaves it out of the counts (see `isAutoReply`).
  * @typedef {Object} LetterFlag
  * @property {string} type        One of FlagType.
  * @property {number} confidence  0..1
@@ -218,12 +218,31 @@ export function isLetterActive(letter) {
 }
 
 /**
- * "New" letters are those staff have not seen yet (soft-deleted letters excluded).
- * @param {Pick<Letter, 'seenByStaff' | 'deletedAt'>} letter
+ * Automatic reply ("fuera de la oficina"...) confirmed by a mail header (Auto-Submitted, X-Autoreply).
+ * The weaker subject-only evidence is just a warning: a family letter must never be hidden by a guess.
+ * @param {Pick<Letter, 'flags'>} letter
+ * @returns {boolean}
+ */
+export function isAutoReply(letter) {
+  return letter.flags.some((flag) => flag.type === FlagType.AUTO_REPLY && flag.confidence >= DEFAULTS.AUTO_REPLY_IGNORE_CONFIDENCE);
+}
+
+/**
+ * A letter that counts as received: not deleted and not an automatic reply.
+ * @param {Pick<Letter, 'deletedAt' | 'flags'>} letter
+ * @returns {boolean}
+ */
+export function isLetterCounted(letter) {
+  return isLetterActive(letter) && !isAutoReply(letter);
+}
+
+/**
+ * "New" letters are those staff have not seen yet (deleted letters and automatic replies excluded).
+ * @param {Pick<Letter, 'seenByStaff' | 'deletedAt' | 'flags'>} letter
  * @returns {boolean}
  */
 export function isNewLetter(letter) {
-  return isLetterActive(letter) && letter.seenByStaff === false;
+  return isLetterCounted(letter) && letter.seenByStaff === false;
 }
 
 /**

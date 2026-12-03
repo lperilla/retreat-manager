@@ -117,10 +117,9 @@ describe('heuristic flags', () => {
   });
 });
 
-describe('flags never discard letters', () => {
-  it('flagged letters are still counted and grouped', () => {
-    const flags = computeFlags({ subject: 'Respuesta automática', body: '', headers: { 'Auto-Submitted': 'auto-replied' } });
-    const flagged = makeLetter({ assignment: assignedTo(['juan-perez']), flags });
+describe('flags never discard letters, except header-confirmed automatic replies', () => {
+  it('warning flags keep the letter counted and grouped', () => {
+    const flagged = makeLetter({ assignment: assignedTo(['juan-perez']), flags: computeFlags({ body: '', attachments: [JPEG] }) });
     const normal = makeLetter({ assignment: assignedTo(['juan-perez']) });
     const review = makeLetter({
       assignment: createAssignment({ status: AssignmentStatus.NEEDS_REVIEW }),
@@ -135,5 +134,14 @@ describe('flags never discard letters', () => {
     assert.equal(juan?.letterCount, 2);
     assert.equal(juan?.warningCount, 1);
     assert.equal(groupParticipantLetters([flagged, normal, review], 'juan-perez').length, 2);
+  });
+
+  it('an automatic reply confirmed by header is not counted nor grouped', () => {
+    const flags = computeFlags({ subject: 'Respuesta automática', body: '', headers: { 'Auto-Submitted': 'auto-replied' } });
+    const auto = makeLetter({ assignment: assignedTo(['juan-perez']), flags });
+    const normal = makeLetter({ assignment: assignedTo(['juan-perez']) });
+    const summary = summarizeRetreat({ participants: PARTICIPANTS, letters: [auto, normal] });
+    assert.equal(summary.totalLetters, 1);
+    assert.equal(groupParticipantLetters([auto, normal], 'juan-perez').length, 1);
   });
 });

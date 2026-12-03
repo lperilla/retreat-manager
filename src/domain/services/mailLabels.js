@@ -1,4 +1,5 @@
 import { AssignmentStatus } from '../constants.js';
+import { isAutoReply } from '../entities/Letter.js';
 import { isLetterPrinted } from '../entities/PrintStatus.js';
 
 /** Status label of a letter without an identified participant that needs a person. Letters without a participant otherwise just stay in the inbox (Gmail's own "Recibidos"). */
@@ -26,6 +27,7 @@ export function participantLabelName(prefix, participant) {
  * - Identified participant(s): their labels, and not "Revisar".
  * - Not identified: "Revisar" while the letter waits for a person (NEEDS_REVIEW); no label at all for a letter
  *   staff marked as nobody's (UNASSIGNED). Without labels it simply stays in the inbox.
+ * - Automatic reply (confirmed by header): no labels at all; it is not a letter for anyone.
  * The printed label requires every participant of the letter to have it printed.
  * `archive` (move out of the inbox) is independent of the labels: it only follows `moveEnabled`.
  * @param {{
@@ -38,6 +40,7 @@ export function participantLabelName(prefix, participant) {
  * @returns {{ labels: string[], printed: boolean, archive: boolean }}
  */
 export function desiredLabels({ letter, participantsById, printStatusById, prefix, moveEnabled = false }) {
+  if (isAutoReply(letter)) return { labels: [], printed: false, archive: false };
   const participants = letter.assignment.participantIds
     .map((id) => participantsById.get(id))
     .filter((participant) => participant !== undefined);

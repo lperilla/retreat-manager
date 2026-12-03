@@ -63,7 +63,7 @@ Sin Gmail ni base de datos: cartas ficticias en memoria que llegan en tres olead
 .\start.cmd --demo
 ```
 
-En Linux, macOS o Git Bash: `./start.sh --demo`. Se abre <http://localhost:3000>. La primera oleada (23 cartas, 18 participantes) se carga al arrancar. Cada «Buscar cartas nuevas» trae la siguiente: +4 cartas, y después +3 y una borrada. La demo incluye empates, participantes sin cartas, una carta para varios destinatarios, una respuesta automática, una carta ambigua («Querida María:» con dos Marías), cartas con adjuntos y una carta cuyo remitente se llama como un participante.
+En Linux, macOS o Git Bash: `./start.sh --demo`. Se abre <http://localhost:3000>. La primera oleada (23 mensajes, 22 cartas contadas, 18 participantes) se carga al arrancar. Cada «Buscar cartas nuevas» trae la siguiente: +4 cartas, y después +3 y una borrada. La demo incluye empates, participantes sin cartas, una carta para varios destinatarios, una respuesta automática, una carta ambigua («Querida María:» con dos Marías), cartas con adjuntos y una carta cuyo remitente se llama como un participante.
 
 Si arrancas sin `DEMO_MODE` y sin credenciales de Gmail, el panel muestra el botón **«Activar modo demostración»**.
 
@@ -262,7 +262,9 @@ Debajo, una sola línea con quién lleva más cartas, quién no tiene ninguna (e
 
 **Historial de sincronizaciones**: fecha, tipo, resultado, duración, cartas nuevas, actualizadas y eliminadas, y el error si lo hubo.
 
-**Avisos** (solo informan, nunca descartan una carta): *Respuesta automática*, *Envío masivo*, *Error de entrega*, *Solo firma*, *Solo adjuntos*, *Varios destinatarios* y *Con adjuntos*.
+**Avisos** (solo informan, nunca descartan una carta, con una excepción: las respuestas automáticas): *Respuesta automática*, *Envío masivo*, *Error de entrega*, *Solo firma*, *Solo adjuntos*, *Varios destinatarios* y *Con adjuntos*.
+
+**Respuestas automáticas.** Un mensaje que Gmail marca como automático por cabecera (`Auto-Submitted`, `X-Autoreply`: «fuera de la oficina», etc.) **no cuenta como carta**: no suma en los totales ni en los participantes, no entra en «Por revisar», no sale en los lotes de impresión ni en la hoja de Drive y no recibe etiquetas en Gmail. No se borra: aparece en **Por revisar → Respuestas automáticas** por si hubiera un error. Si solo lo sugiere el asunto (sin cabecera), es un aviso más y la carta cuenta con normalidad, para no esconder nunca una carta de una familia por una suposición.
 
 ## Gestión de participantes
 

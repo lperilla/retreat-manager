@@ -46,9 +46,9 @@ describe('GetDashboardOverviewUseCase', () => {
     const { container } = await seededContainer();
     const overview = await container.useCases.getDashboardOverview.execute();
 
-    assert.equal(overview.kpis.totalLetters, 6);
+    assert.equal(overview.kpis.totalLetters, 5); // u5 is an automatic reply (header): not counted
     assert.equal(overview.kpis.reviewQueueSize, 2);
-    assert.equal(overview.kpis.newLettersCount, 6);
+    assert.equal(overview.kpis.newLettersCount, 5);
     assert.deepEqual(overview.kpis.mostLetters, {
       count: 3,
       participants: [{ id: 'juan-perez', displayName: 'Juan Pérez', known: true, withdrawn: false }],
@@ -56,9 +56,9 @@ describe('GetDashboardOverviewUseCase', () => {
     assert.equal(overview.kpis.fewestLetters.count, 0);
     assert.deepEqual(
       overview.kpis.zeroLetterParticipants.map((p) => p.id),
-      ['ana-martin', 'maria-garcia', 'maria-lopez'],
+      ['ana-martin', 'maria-garcia', 'maria-lopez', 'pedro-sanchez'],
     );
-    assert.equal(overview.kpis.flaggedLettersCount, 1);
+    assert.equal(overview.kpis.flaggedLettersCount, 0);
     assert.equal(overview.directory.rows.length, PARTICIPANTS.length);
     assert.equal(overview.sync.status, SyncStatus.IDLE);
     assert.equal(overview.sync.lastResult?.added, 6);
@@ -68,9 +68,9 @@ describe('GetDashboardOverviewUseCase', () => {
     const { container } = await seededContainer();
     const run = (input) => container.useCases.getDashboardOverview.execute(input).then((o) => o.directory.rows.map((r) => r.participantId));
 
-    assert.deepEqual(await run({ filter: 'with-letters', sortBy: 'count' }), ['juan-perez', 'lucia-fernandez', 'pedro-sanchez']);
-    assert.deepEqual(await run({ filter: 'without-letters' }), ['ana-martin', 'maria-garcia', 'maria-lopez']);
-    assert.deepEqual(await run({ filter: 'with-warnings' }), ['pedro-sanchez']);
+    assert.deepEqual(await run({ filter: 'with-letters', sortBy: 'count' }), ['juan-perez', 'lucia-fernandez']);
+    assert.deepEqual(await run({ filter: 'without-letters' }), ['ana-martin', 'maria-garcia', 'maria-lopez', 'pedro-sanchez']);
+    assert.deepEqual(await run({ filter: 'with-warnings' }), []);
     assert.deepEqual(await run({ search: 'MARIA' }), ['maria-garcia', 'maria-lopez']);
     assert.deepEqual(await run({ search: 'juanito' }), ['juan-perez']);
 
@@ -78,7 +78,7 @@ describe('GetDashboardOverviewUseCase', () => {
     assert.deepEqual(await run({ filter: 'printed' }), ['lucia-fernandez']);
     // "Seen" belongs to the letter: Lucía's only letter is shared with Juan, so it is seen too.
     await container.useCases.markLettersSeen.execute({ participantId: 'juan-perez' });
-    assert.deepEqual(await run({ filter: 'with-news' }), ['pedro-sanchez']);
+    assert.deepEqual(await run({ filter: 'with-news' }), []);
 
     await assert.rejects(container.useCases.getDashboardOverview.execute({ filter: 'nope' }), { code: 'VALIDATION_ERROR' });
   });
@@ -120,6 +120,29 @@ describe('ReviewAssignmentUseCase', () => {
     assert.deepEqual(queue.letters.map((l) => l.messageId).sort(), ['u4', 'u6']);
     const ambiguous = queue.letters.find((l) => l.messageId === 'u4');
     assert.deepEqual(ambiguous?.assignment.suggestions.map((s) => s.id), ['maria-garcia', 'maria-lopez']);
+  });
+
+  it('lists header-confirmed automatic replies apart: not in the queue and not counted', async () => {
+    const autoReply = makeMessage({
+      messageId: 'auto1',
+      subject: 'Respuesta automática: Carta para Juan',
+      body: 'Estoy fuera de la oficina hasta el lunes.',
+      headers: { 'Auto-Submitted': 'auto-replied' },
+      receivedAt: new Date('2026-11-22T08:00:00Z'),
+    });
+    const mailSource = new ScriptedMailSource(() => ({ letters: [...MESSAGES, autoReply], deletedMessageIds: [], nextCursor: 'h-1', isFullListing: true }));
+    const { container } = await buildTestContainer({ mailSource });
+    await container.useCases.syncMailbox.execute();
+
+    const overview = await container.useCases.getDashboardOverview.execute();
+    assert.equal(overview.kpis.totalLetters, 5); // same as without the extra automatic reply
+    assert.equal(overview.kpis.reviewQueueSize, 2);
+    assert.equal(overview.kpis.newLettersCount, 5);
+
+    const queue = await container.useCases.reviewAssignment.listQueue();
+    assert.deepEqual(queue.letters.map((l) => l.messageId).sort(), ['u4', 'u6']);
+    assert.deepEqual(queue.autoReplies.letters.map((l) => l.messageId), ['u5', 'auto1']);
+    assert.equal(queue.unassigned.letters.some((l) => l.messageId === 'auto1'), false);
   });
 
   it('assigns, leaves unassigned and resets to automatic', async () => {

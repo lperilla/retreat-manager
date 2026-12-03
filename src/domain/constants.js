@@ -103,6 +103,8 @@ export const DEFAULTS = Object.freeze({
   ASSIGNMENT_MIN_CONFIDENCE: 0.75,
   ASSIGNMENT_MARGIN: 0.15,
   BODY_SCAN_CHARS: 600,
+  /** Minimum confidence of an AUTO_REPLY flag to leave the letter out of counts, labels and print batches (header-based evidence only). */
+  AUTO_REPLY_IGNORE_CONFIDENCE: 0.9,
   TIME_ZONE: 'Europe/Madrid',
   SIGNATURE_ONLY_MAX_CHARS: 20,
   SYNC_MIN_INTERVAL_SECONDS: 30,

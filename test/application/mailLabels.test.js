@@ -469,10 +469,23 @@ describe('Revisar label', () => {
   });
 
   it('a letter staff marked as nobody\'s has no label and is no longer pending review (domain rule)', () => {
-    const letter = (status) => ({ assignment: { participantIds: [], status } });
+    const letter = (status) => ({ assignment: { participantIds: [], status }, flags: [] });
     const input = { participantsById: new Map(), printStatusById: new Map(), prefix: '' };
     assert.deepEqual(desiredLabels({ ...input, letter: letter('UNASSIGNED') }).labels, []);
     assert.deepEqual(desiredLabels({ ...input, letter: letter('NEEDS_REVIEW') }).labels, ['Revisar']);
+  });
+});
+
+describe('automatic replies', () => {
+  const input = { participantsById: new Map(), printStatusById: new Map(), prefix: '', moveEnabled: true };
+  const withFlag = (confidence) => ({ assignment: { participantIds: [], status: 'NEEDS_REVIEW' }, flags: [{ type: 'AUTO_REPLY', confidence, reason: 'x' }] });
+
+  it('a header-confirmed automatic reply carries no label at all', () => {
+    assert.deepEqual(desiredLabels({ ...input, letter: withFlag(0.95) }), { labels: [], printed: false, archive: false });
+  });
+
+  it('a subject-only guess still goes to Revisar', () => {
+    assert.deepEqual(desiredLabels({ ...input, letter: withFlag(0.8) }).labels, ['Revisar']);
   });
 });
 

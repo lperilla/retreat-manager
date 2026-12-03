@@ -18,6 +18,16 @@ const people = [
 const to = (...ids) => makeLetter({ assignment: assignedTo(ids) });
 
 describe('summarizeRetreat', () => {
+  it('leaves out automatic replies confirmed by header, but not a subject-only guess', () => {
+    const flag = (confidence) => [{ type: 'AUTO_REPLY', confidence, reason: 'test' }];
+    const byHeader = makeLetter({ assignment: assignedTo(['beatriz']), flags: flag(0.95) });
+    const bySubjectOnly = makeLetter({ assignment: assignedTo(['beatriz']), flags: flag(0.8) });
+    const summary = summarizeRetreat({ participants: people, letters: [byHeader, bySubjectOnly, to('beatriz')] });
+    assert.equal(summary.totalLetters, 2);
+    assert.equal(summary.perParticipant.find((s) => s.participantId === 'beatriz')?.letterCount, 2);
+    assert.equal(summary.newLettersCount, 2);
+  });
+
   it('splits the total between letters of active participants, of withdrawn ones and of nobody', () => {
     const summary = summarizeRetreat({
       participants: people,

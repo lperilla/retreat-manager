@@ -160,6 +160,16 @@ function renderWithdrawn(withdrawn) {
   );
 }
 
+/**
+ * @param {{ total: number, letters: any[] } | undefined} autoReplies
+ */
+function renderAutoReplies(autoReplies) {
+  const total = autoReplies?.total ?? 0;
+  $('#autoreply-section').hidden = total === 0;
+  $('#autoreply-count').textContent = total === 0 ? '' : lettersLabel(total);
+  replaceChildren($('#autoreply-list'), (autoReplies?.letters ?? []).map((/** @type {any} */ letter) => letterCard(letter, { showStatus: false })));
+}
+
 export async function loadReview() {
   const queue = await api.reviewQueue();
   $('#review-count').textContent = queue.total === 0 ? '' : lettersLabel(queue.total);
@@ -168,6 +178,7 @@ export async function loadReview() {
   const list = $('#review-list');
   renderUnassigned(queue.unassigned);
   renderWithdrawn(queue.withdrawn);
+  renderAutoReplies(queue.autoReplies);
   replaceChildren(
     $('#review-toggle-all'),
     queue.total + (queue.unassigned?.total ?? 0) > 1 ? letterToggleAllButtons(() => $('#view-review')) : null,

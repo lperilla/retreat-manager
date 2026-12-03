@@ -1,5 +1,6 @@
 import { AssignmentStatus } from '../../domain/constants.js';
 import { createAssignmentOverride } from '../../domain/entities/AssignmentOverride.js';
+import { isAutoReply } from '../../domain/entities/Letter.js';
 import { indexParticipantsById } from '../../domain/entities/Participant.js';
 import { AppError } from '../../domain/errors.js';
 import { applyAssignmentOverride } from '../../domain/services/assignment.js';
@@ -47,13 +48,18 @@ export class ReviewAssignmentUseCase {
    * once their recipient has been added as a participant).
    */
   async listQueue() {
-    const [letters, all, participants] = await Promise.all([
+    const [needingReview, everything, participants] = await Promise.all([
       this.#letters.findNeedingReview(),
       this.#letters.findAll(),
       this.#participants.findAll(),
     ]);
+    // Automatic replies (confirmed by header) are not letters for anyone: listed apart, never in the queue.
+    const letters = needingReview.filter((letter) => !isAutoReply(letter));
+    const all = everything.filter((letter) => !isAutoReply(letter));
+    const autoReplies = everything.filter((letter) => !letter.deletedAt && isAutoReply(letter));
     const participantsById = indexParticipantsById(participants);
     const byDate = (/** @type {any} */ a, /** @type {any} */ b) => a.receivedAt.getTime() - b.receivedAt.getTime();
+    autoReplies.sort(byDate);
     const unassigned = all
       .filter((letter) => !letter.deletedAt && letter.assignment.status === AssignmentStatus.UNASSIGNED)
       .sort(byDate);
@@ -79,6 +85,7 @@ export class ReviewAssignmentUseCase {
       letters: letters.map(withHint),
       unassigned: { total: unassigned.length, letters: unassigned.map(withHint) },
       withdrawn: { total: withdrawn.length, letters: withdrawn.map((letter) => presentLetter(letter, { participantsById })) },
+      autoReplies: { total: autoReplies.length, letters: autoReplies.map((letter) => presentLetter(letter, { participantsById })) },
     };
   }
 
