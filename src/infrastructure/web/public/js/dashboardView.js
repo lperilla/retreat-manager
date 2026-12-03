@@ -78,7 +78,8 @@ function renderKpis(kpis) {
  */
 function renderSteps(kpis, sync) {
   $('#step-receive-value').textContent = plural(kpis.totalLetters, 'carta recibida', 'cartas recibidas');
-  $('#step-receive-detail').textContent = sync?.lastAttemptAt ?? sync?.lastSuccessAt ? `Última búsqueda: ${formatDateTime(sync.lastAttemptAt ?? sync.lastSuccessAt)}` : 'Todavía no se ha buscado en el correo';
+  const withdrawnNote = kpis.lettersOfWithdrawn > 0 ? ` (${kpis.lettersOfWithdrawn} de dados de baja)` : '';
+  $('#step-receive-detail').textContent = sync?.lastAttemptAt ?? sync?.lastSuccessAt ? `Última búsqueda: ${formatDateTime(sync.lastAttemptAt ?? sync.lastSuccessAt)}${withdrawnNote}` : 'Todavía no se ha buscado en el correo';
 
   const review = kpis.reviewQueueSize;
   $('#step-review').classList.toggle('is-done', review === 0);

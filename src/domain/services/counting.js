@@ -84,19 +84,29 @@ function tiedAt(stats, mode) {
  * Builds the dashboard summary.
  * @param {{
  *   participants: readonly import('../entities/Participant.js').Participant[],
+ *   withdrawnParticipantIds?: Iterable<string>,
  *   letters: readonly import('../entities/Letter.js').Letter[],
  *   lastSyncAt?: Date | null,
  *   syncStatus?: string | null,
  * }} input
  * @returns {Readonly<import('../entities/RetreatSummary.js').RetreatSummary>}
  */
-export function summarizeRetreat({ participants, letters, lastSyncAt = null, syncStatus = null }) {
+export function summarizeRetreat({ participants, withdrawnParticipantIds = [], letters, lastSyncAt = null, syncStatus = null }) {
   const active = activeUniqueLetters(letters);
+  const activeIds = new Set(participants.map((participant) => participant.id));
+  const withdrawnIds = new Set(withdrawnParticipantIds);
+  const lettersOfActive = active.filter((letter) => assignedParticipantIds(letter).some((id) => activeIds.has(id))).length;
+  const lettersOfWithdrawn = active.filter((letter) => {
+    const ids = assignedParticipantIds(letter);
+    return !ids.some((id) => activeIds.has(id)) && ids.some((id) => withdrawnIds.has(id));
+  }).length;
   const perParticipant = computeParticipantStats(participants, active);
   const zeroLetterParticipantIds = perParticipant.filter((s) => s.letterCount === 0).map((s) => s.participantId);
 
   return createRetreatSummary({
     totalLetters: active.length,
+    lettersOfActive,
+    lettersOfWithdrawn,
     participantCount: perParticipant.length,
     participantsWithLetters: perParticipant.length - zeroLetterParticipantIds.length,
     participantsWithoutLetters: zeroLetterParticipantIds.length,

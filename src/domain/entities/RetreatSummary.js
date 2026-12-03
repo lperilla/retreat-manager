@@ -18,6 +18,8 @@
 /**
  * @typedef {Object} RetreatSummary
  * @property {number}             totalLetters               Active letters received (each letter once).
+ * @property {number}             lettersOfActive            Of the total, letters for at least one participant still in the retreat.
+ * @property {number}             lettersOfWithdrawn         Of the total, letters only for withdrawn participants.
  * @property {number}             participantCount
  * @property {number}             participantsWithLetters
  * @property {number}             participantsWithoutLetters
@@ -52,6 +54,8 @@ export function createRetreatSummary(props) {
   const source = props ?? {};
   return Object.freeze({
     totalLetters: source.totalLetters ?? 0,
+    lettersOfActive: source.lettersOfActive ?? 0,
+    lettersOfWithdrawn: source.lettersOfWithdrawn ?? 0,
     participantCount: source.participantCount ?? 0,
     participantsWithLetters: source.participantsWithLetters ?? 0,
     participantsWithoutLetters: source.participantsWithoutLetters ?? 0,

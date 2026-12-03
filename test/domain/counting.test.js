@@ -18,6 +18,17 @@ const people = [
 const to = (...ids) => makeLetter({ assignment: assignedTo(ids) });
 
 describe('summarizeRetreat', () => {
+  it('splits the total between letters of active participants, of withdrawn ones and of nobody', () => {
+    const summary = summarizeRetreat({
+      participants: people,
+      withdrawnParticipantIds: ['ghost'],
+      letters: [to('beatriz'), to('beatriz', 'ghost'), to('ghost'), makeLetter({ assignment: needsReview() })],
+    });
+    assert.equal(summary.totalLetters, 4);
+    assert.equal(summary.lettersOfActive, 2); // a letter shared with a withdrawn participant still counts for the active one
+    assert.equal(summary.lettersOfWithdrawn, 1);
+  });
+
   it('lists every participant tied for most and fewest letters (fewest includes zero)', () => {
     const letters = [to('beatriz'), to('beatriz'), to('alvaro'), to('alvaro'), to('carlos')];
     const summary = summarizeRetreat({ participants: people, letters });

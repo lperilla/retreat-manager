@@ -98,7 +98,8 @@ export class GetDashboardOverviewUseCase {
     // Withdrawn participants leave the directory, the KPIs and the print batches; their
     // letters are still counted as received and stay reachable from "Por revisar".
     const active = participants.filter(isParticipantActive);
-    const summary = summarizeRetreat({ participants: active, letters, lastSyncAt: state.lastSuccessAt, syncStatus: sync.status });
+    const withdrawnParticipantIds = participants.filter((participant) => !isParticipantActive(participant)).map((participant) => participant.id);
+    const summary = summarizeRetreat({ participants: active, withdrawnParticipantIds, letters, lastSyncAt: state.lastSuccessAt, syncStatus: sync.status });
     const statusById = new Map(statuses.map((s) => [s.participantId, s]));
 
     /** @type {DirectoryRow[]} */
@@ -132,6 +133,8 @@ export class GetDashboardOverviewUseCase {
     return {
       kpis: {
         totalLetters: summary.totalLetters,
+        lettersOfActive: summary.lettersOfActive,
+        lettersOfWithdrawn: summary.lettersOfWithdrawn,
         participantCount: summary.participantCount,
         participantsWithLetters: summary.participantsWithLetters,
         participantsWithoutLetters: summary.participantsWithoutLetters,

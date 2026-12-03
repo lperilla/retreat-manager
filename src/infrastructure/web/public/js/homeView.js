@@ -87,11 +87,25 @@ function renderRetreat(retreat) {
   if (retreat?.logo) logo.src = retreat.logo;
 }
 
+/**
+ * "12 de participantes activos · 3 de dados de baja": the letters of withdrawn participants are
+ * part of the total but not of the retreat, so staff do not mistake them for pending work.
+ * @param {{ totalLetters: number, lettersOfActive: number, lettersOfWithdrawn: number }} kpis
+ */
+function totalBreakdown(kpis) {
+  const parts = [`${kpis.lettersOfActive} de participantes activos`];
+  if (kpis.lettersOfWithdrawn > 0) parts.push(`${kpis.lettersOfWithdrawn} de dados de baja`);
+  const unknown = kpis.totalLetters - kpis.lettersOfActive - kpis.lettersOfWithdrawn;
+  if (unknown > 0) parts.push(`${unknown} sin destinatario`);
+  return parts.join(' · ');
+}
+
 export async function loadHome() {
   const [overview, fresh, recent] = await Promise.all([api.dashboard(), api.newLetters(), api.mail({ limit: RECENT_LETTERS })]);
   renderSync(overview.sync);
   $('#home-pending-count').textContent = String(overview.kpis.reviewQueueSize);
   $('#home-total-count').textContent = String(overview.kpis.totalLetters);
+  $('#home-total-breakdown').textContent = totalBreakdown(overview.kpis);
   $('#nav-review-count').textContent = String(overview.kpis.reviewQueueSize);
   $('#tab-review-count').textContent = String(overview.kpis.reviewQueueSize);
   renderNovelties(fresh);
