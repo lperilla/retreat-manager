@@ -1,4 +1,4 @@
-import { isAppError } from '../../../domain/errors.js';
+import { AppError, isAppError } from '../../../domain/errors.js';
 import { escapeHtml } from '../../rendering/format.js';
 import { PRINT_CONTENT_SECURITY_POLICY } from '../middleware/securityHeaders.js';
 
@@ -29,8 +29,10 @@ function errorPage(message) {
 }
 
 /**
- * GET /print?participantIds=a,b[&afterDate=YYYY-MM-DD][&messageIds=x,y][&onlyUnprinted=1][&includeAttachments=0][&originalFormat=0][&autoprint=1]
- * Printable packet for the browser (one page per participant). Uses the same renderer as
+ * GET /print?participantIds=a[&afterDate=YYYY-MM-DD][&messageIds=x,y][&individual=1][&includeAttachments=0][&originalFormat=0][&autoprint=1]
+ * Printable packet of ONE participant for the browser (one page per letter). Cover notes (text that only accompanies a PDF,
+ * Word or ODT) are left out, whether the whole participant or only the new letters are printed, unless the setting
+ * `print.coverNotes` (PRINT_COVER_NOTES) is on; `individual=1` ("Imprimir esta carta") always prints the letter as it is. Uses the same renderer as
  * the .html export, linking the stylesheet, the print script and the attachment images
  * (CSP forbids inline code; images are served by the authenticated attachment route).
  * This page alone allows inline style ATTRIBUTES, so each letter keeps the sender's colours,
@@ -42,11 +44,13 @@ export function createPrintHandler({ runtime, logger }) {
   return async (req, res) => {
     try {
       const container = runtime.container;
+      const participantIds = parseIds(req.query.participantIds);
+      if (participantIds.length > 1) throw new AppError('PRINT_ONE_PARTICIPANT', 400);
+      const messageIds = req.query.messageIds ? parseIds(req.query.messageIds) : null;
       const payload = await container.useCases.preparePrintView.execute({
-        participantIds: parseIds(req.query.participantIds),
+        participantIds,
         afterDate: typeof req.query.afterDate === 'string' && req.query.afterDate ? req.query.afterDate : null,
-        messageIds: req.query.messageIds ? parseIds(req.query.messageIds) : null,
-        onlyUnprinted: req.query.onlyUnprinted === '1',
+        messageIds,
       });
       const html = await container.htmlRenderer.render(payload, {
         stylesheetHref: '/css/packet.css',
@@ -55,6 +59,7 @@ export function createPrintHandler({ runtime, logger }) {
         toolbar: true,
         includeAttachments: req.query.includeAttachments !== '0',
         originalFormat: req.query.originalFormat !== '0',
+        omitCoverNotes: !runtime.config.print.coverNotes && req.query.individual !== '1',
         attachmentUrl: (/** @type {string} */ messageId, /** @type {number} */ index, /** @type {string} */ variant) =>
           `/api/letters/${encodeURIComponent(messageId)}/attachments/${index}?variant=${variant}`,
       });

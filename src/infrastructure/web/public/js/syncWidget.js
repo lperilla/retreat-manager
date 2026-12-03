@@ -1,6 +1,7 @@
 /**
  * Header sync widget: last search, state, "Buscar cartas nuevas" (incremental) and, under
- * "Más opciones", "Volver a leer todo el buzón" (full sync, with confirmation). Polls every 2 s ONLY while a sync runs.
+ * "Más opciones", "Volver a leer todo el buzón" (full sync, with confirmation). Polls every 2 s while a sync runs and, so that
+ * automatic searches (SYNC_INTERVAL_MINUTES) show up too, every 30 s while idle and when the tab becomes visible again.
  */
 import { api, ApiError } from './api.js';
 import { $, h } from './dom.js';
@@ -9,13 +10,20 @@ import { emit, state } from './state.js';
 import { confirmDialog, toast, toastError } from './ui.js';
 
 const POLL_MS = 2000;
+const IDLE_POLL_MS = 30_000;
 
 /** @type {ReturnType<typeof setInterval> | null} */
 let pollTimer = null;
 /** @type {ReturnType<typeof setInterval> | null} */
 let clockTimer = null;
+/** @type {ReturnType<typeof setInterval> | null} */
+let idleTimer = null;
 let cooldownUntil = 0;
 let wasRunning = false;
+/** Whether a status was received yet, and the last attempt it reported (to notice searches started elsewhere). */
+let statusSeen = false;
+/** @type {string | null} */
+let knownAttemptAt = null;
 
 function render() {
   const status = state.sync;
@@ -86,9 +94,16 @@ function onFinished(status) {
   emit('data-changed');
 }
 
-export async function refreshSyncStatus() {
+/**
+ * @param {{ quiet?: boolean }} [options]  quiet: background refresh, errors are not shown.
+ */
+export async function refreshSyncStatus({ quiet = false } = {}) {
   try {
     const status = await api.syncStatus();
+    // A search that started and finished between two refreshes (the automatic one): its letters are new data.
+    const ranElsewhere = statusSeen && !wasRunning && !status.running && status.lastAttemptAt !== knownAttemptAt;
+    statusSeen = true;
+    knownAttemptAt = status.lastAttemptAt ?? null;
     state.sync = status;
     cooldownUntil = Math.max(cooldownUntil, Date.now() + status.cooldownRemainingSeconds * 1000);
     if (status.running) {
@@ -96,13 +111,14 @@ export async function refreshSyncStatus() {
     } else {
       stopPolling();
       if (wasRunning) onFinished(status);
+      else if (ranElsewhere) emit('data-changed');
     }
     wasRunning = status.running;
     render();
     emit('sync-status', status);
   } catch (error) {
     stopPolling();
-    if (!(error instanceof ApiError && error.code === 'MAIL_SOURCE_NOT_CONFIGURED')) toastError(error);
+    if (!quiet && !(error instanceof ApiError && error.code === 'MAIL_SOURCE_NOT_CONFIGURED')) toastError(error);
   }
 }
 
@@ -144,5 +160,11 @@ export function initSyncWidget() {
     if (accepted) await startSync('full');
   });
   clockTimer = clockTimer ?? setInterval(render, 1000);
+  idleTimer = idleTimer ?? setInterval(() => {
+    if (!document.hidden && !pollTimer) void refreshSyncStatus({ quiet: true });
+  }, IDLE_POLL_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !pollTimer) void refreshSyncStatus({ quiet: true });
+  });
   render();
 }

@@ -1,5 +1,5 @@
 import { readFile, stat } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { basename, extname } from 'node:path';
 
 import express from 'express';
 
@@ -120,7 +120,7 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
       index: req.params.index,
       variant: queryString(req.query.variant) ?? 'original',
     });
-    const download = queryString(req.query.download) === '1' || content.mimeType === 'application/octet-stream' || content.kind === 'docx';
+    const download = queryString(req.query.download) === '1' || content.mimeType === 'application/octet-stream' || content.kind === 'docx' || content.kind === 'odt';
     res.setHeader('Content-Type', content.mimeType);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'; sandbox");
@@ -264,6 +264,7 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
         labels: validated.gmail.labels,
       }),
       letterSheet: Object.freeze({ ...current.letterSheet, enabled: validated.letterSheet.enabled }),
+      print: Object.freeze({ ...current.print, coverNotes: validated.print.coverNotes }),
       sync: Object.freeze({ ...current.sync, intervalMinutes: validated.sync.intervalMinutes }),
     });
     const { reloaded } = await runtime.reload(next);
@@ -391,6 +392,15 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
       if (!info.isFile()) throw new Error('not a file');
     } catch {
       throw new AppError('EXPORT_NOT_FOUND', 404);
+    }
+    // `?inline=1` shows our own PDFs in the browser (merged attachments) instead of downloading them.
+    if (queryString(req.query.inline) === '1' && extname(filePath) === '.pdf') {
+      res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(basename(filePath))}`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      // Same policy as the attachment PDFs: the browser's PDF viewer does not run under the page's strict one.
+      res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'self'");
+      res.sendFile(filePath, { dotfiles: 'deny' });
+      return;
     }
     res.download(filePath, basename(filePath), { dotfiles: 'deny' });
   });

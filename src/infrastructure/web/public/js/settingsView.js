@@ -9,13 +9,14 @@ import { $, h, withBusy } from './dom.js';
 import { state } from './state.js';
 import { confirmDialog, toast, toastError } from './ui.js';
 
-const SWITCH_FIELDS = ['labelsEnabled', 'moveEnabled', 'letterSheetEnabled'];
+const SWITCH_FIELDS = ['labelsEnabled', 'moveEnabled', 'letterSheetEnabled', 'printCoverNotes'];
 const TEXT_FIELDS = ['labelPrefix', 'printedLabel', 'query', 'startDate', 'labelId'];
 const NUMBER_FIELDS = ['requestsPerSecond', 'concurrency', 'syncIntervalMinutes'];
 const FIELD_NAMES = {
   labelsEnabled: 'Activar etiquetas de Gmail',
   moveEnabled: 'Mover a su etiqueta los correos identificados',
   letterSheetEnabled: 'Actualizar una hoja de Google Drive',
+  printCoverNotes: 'Imprimir también los correos que solo acompañan a un adjunto',
   labelPrefix: 'Etiqueta padre de los participantes',
   printedLabel: 'Etiqueta de cartas impresas',
   query: 'Búsqueda de Gmail',
@@ -37,6 +38,8 @@ const HELP = {
     'Qué es: un interruptor independiente de las etiquetas. Qué hace: si está activado, los correos asignados a un participante salen de la bandeja de entrada de Gmail (quedan bajo su etiqueta). Los que siguen pendientes (Revisar) no se mueven. Si está desactivado, los correos no se mueven, pero se etiquetan igual. Al desactivarlo no se devuelven a la bandeja los ya movidos.',
   letterSheetEnabled:
     'Qué es: un interruptor. Qué hace: si está activado, tras cada búsqueda automática de cartas la aplicación actualiza una hoja de Google que ella misma crea en tu Drive, con las cartas recibidas e impresas de cada participante (solo nombre y números). Para qué sirve: que otras personas vean cómo va el retiro sin entrar en la aplicación; la hoja se comparte desde Drive. Necesita un permiso de Google (botón «Conceder permiso») y la API de Google Sheets activada.',
+  printCoverNotes:
+    'Qué es: un interruptor. Qué hace: algunos correos solo traen un texto como «Adjunto la carta para Ana» y la carta de verdad es el PDF, Word u ODT adjunto. Desactivado (lo normal), esos correos no imprimen su texto: de un Word u ODT sale la hoja sin la nota y el PDF va en «PDF de adjuntos». Activado, se imprime también ese texto. Imprimir una carta suelta («Imprimir esta carta») siempre imprime el correo completo.',
   labelPrefix:
     'Qué es: la etiqueta padre bajo la que se agrupan todas las etiquetas de participante. Qué hace: la aplicación crea esa etiqueta en Gmail y cuelga de ella una etiqueta por participante, como una carpeta. Ejemplo: con «Retiro» verás «Retiro» y dentro «María García», «Juan Pérez»…; vacío, las etiquetas de participante quedan sueltas. Al cambiarla, las antiguas se quitan de los correos y se borran de Gmail.',
   printedLabel:

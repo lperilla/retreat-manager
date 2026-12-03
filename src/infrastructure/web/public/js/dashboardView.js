@@ -6,7 +6,7 @@
 import { api } from './api.js';
 import { $, debounce, h, replaceChildren, withBusy } from './dom.js';
 import { compareNames, formatDateTime, lettersLabel, normalize, plural } from './format.js';
-import { exportLetters, printLetters } from './exportActions.js';
+import { exportLetters } from './exportActions.js';
 import { emit, state } from './state.js';
 import { toast, toastError } from './ui.js';
 
@@ -92,8 +92,7 @@ function renderSteps(kpis, sync) {
   $('#step-print-value').textContent = pending.length === 0 ? 'Nada pendiente' : `${plural(pending.length, 'participante pendiente', 'participantes pendientes')}`;
   $('#step-print-detail').textContent =
     pending.length === 0 ? `${plural(kpis.printedCount, 'participante impreso', 'participantes impresos')}` : `${lettersLabel(pending.reduce((sum, row) => sum + (row.unprintedCount ?? row.letterCount), 0))} por imprimir`;
-  const printButton = /** @type {HTMLButtonElement} */ ($('#step-print-pending'));
-  printButton.disabled = pending.length === 0;
+  /** @type {HTMLButtonElement} */ ($('#step-print-pending')).disabled = pending.length === 0;
 
   renderKpis(kpis);
 
@@ -308,12 +307,11 @@ export function initDashboard() {
       renderDirectory();
     });
   }
-  // Step 1 starts a search for new letters; step 3 prints, for everyone pending, only the
-  // letters not printed yet (those who got new letters after printing get just the new ones).
+  // Step 1 starts a search for new letters; step 3 shows who is pending (letters are printed one participant at a time).
   $('#step-sync').addEventListener('click', () => /** @type {HTMLButtonElement} */ ($('#sync-now-menu')).click());
   $('#step-print-pending').addEventListener('click', () => {
-    const ids = state.participants.filter((row) => row.printStatus === 'pending' && row.letterCount > 0).map((row) => row.participantId);
-    if (ids.length > 0) void printLetters(ids, null, { onlyUnprinted: true });
+    /** @type {HTMLButtonElement | null} */ (document.querySelector('#directory-filters [data-filter="pending"]'))?.click();
+    $('#directory-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   $('#directory-sort').addEventListener('change', renderDirectory);
   // "Sin cartas" KPI: show those participants in the list below.
@@ -344,7 +342,6 @@ export function initDashboard() {
       void withBusy(/** @type {HTMLButtonElement} */ (button), () => exportLetters([...state.selection], format));
     });
   }
-  $('#batch-print').addEventListener('click', () => void printLetters([...state.selection]));
   const includeAttachments = /** @type {HTMLInputElement} */ ($('#batch-include-attachments'));
   includeAttachments.checked = state.includeAttachments;
   includeAttachments.addEventListener('change', () => {

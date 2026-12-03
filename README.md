@@ -7,7 +7,7 @@ Aplicación web para organizar un retiro: **cartas** que las familias envían a 
 - Descarga las cartas de Gmail (solo lectura) y las guarda en una base de datos local con **sincronización incremental**.
 - Decide **para quién es cada carta** a partir del asunto y del cuerpo (nunca del remitente ni de la firma) y deja en «Por revisar» las dudosas.
 - Muestra cuántas cartas tiene cada participante, quién lleva más y quién menos (con empates) y qué ha llegado desde la última sincronización.
-- Exporta e **imprime por lotes**: cada carta en su propia hoja (con «Para: …»), agrupadas por participante y en orden cronológico, con tipografía cuidada.
+- **Imprime por participante** (cada carta en su propia hoja, con «Para: …», en orden cronológico y con tipografía cuidada) y **exporta por lotes**.
 
 **Participantes, habitaciones y mesas**
 
@@ -226,7 +226,7 @@ En cualquier caso se descartan los borradores, el spam, la papelera y los mensaj
 
 1. **Recibir**: cartas recibidas, cuándo fue la última búsqueda y el botón **Buscar cartas nuevas**.
 2. **Revisar**: cuántas cartas necesitan ayuda (o «Todo revisado») y el acceso a **Por revisar**.
-3. **Imprimir**: participantes pendientes y cartas por imprimir, con **Imprimir pendientes** (abre la impresión de todos los pendientes que tienen cartas).
+3. **Imprimir**: participantes pendientes y cartas por imprimir, con **Ver pendientes** (filtra el directorio). La impresión se hace desde la ficha de cada participante.
 
 Debajo, una sola línea con quién lleva más cartas, quién no tiene ninguna (en rojo) y las cartas sin ver.
 
@@ -235,7 +235,7 @@ Debajo, una sola línea con quién lleva más cartas, quién no tiene ninguna (e
 - Búsqueda por nombre o apodo y filtros de un clic: todos, pendientes de imprimir, impresas, con novedades, sin cartas y con avisos.
 - Orden alfabético o por número de cartas, y menú **Seleccionar** (pendientes de imprimir, con cartas, todos o ninguno).
 - Insignias: número de cartas, «+N nuevas», avisos y estado de impresión (pulsa para cambiar entre *Pendiente* e *Impresa*).
-- Al seleccionar aparece abajo la barra de acciones: **Imprimir** (acción principal), **Exportar** (paquete .html, PDF de adjuntos, .txt, .json) y **Opciones** (incluir adjuntos, formato original del correo).
+- Al seleccionar aparece abajo la barra de acciones: **Exportar** (paquete .html, PDF de adjuntos, .txt, .json) y **Opciones** (incluir adjuntos, formato original del correo). No hay impresión de varios participantes a la vez: se imprime desde la ficha de cada uno.
 
 **Novedades**: lo que el equipo aún no ha visto, agrupado por participante, con «Marcar todas como vistas» o por participante.
 
@@ -335,7 +335,7 @@ La mayoría de las cartas llegan como texto, pero algunas traen una foto o un es
 | Imagen JPEG, PNG, WEBP, GIF o HEIC | Miniatura; al pulsarla, a tamaño completo. Se corrige la orientación EXIF y se eliminan los metadatos (GPS…). | La imagen se incrusta en la carta. |
 | Imagen incrustada (`cid:`) | Aparece **dentro del texto**, donde estaba el marcador `[cid:…]`. | Igual, en su sitio. |
 | PDF | Tarjeta con **«Abrir PDF»** y **«Vista previa»**. | Nota «PDF adjunto (imprímelo aparte)». |
-| Word (`.docx`) | Su **texto se muestra como parte de la carta** (convertido con mammoth, siempre como texto). | El texto se imprime con la carta. |
+| Word (`.docx`) u OpenDocument (`.odt`) | Su **texto se muestra como parte de la carta** (convertido con mammoth o leído del `content.xml`, siempre como texto). | El texto se imprime con la carta, sin recuadro lateral. |
 | Otros (vídeo, zip, `.doc`…) | Tarjeta **«Adjunto no imprimible»** con botón de descarga. | Nota con el nombre. |
 | SVG, ejecutables, scripts, HTML, documentos con macros | **Bloqueados**: ni se procesan ni se descargan. | Nota «bloqueado por seguridad». |
 
@@ -374,7 +374,9 @@ Las cartas que llegan con un PDF adjunto no se pueden incrustar en el paquete HT
 
 ## Impresión
 
-- **Imprimir lote** (barra inferior) o **Imprimir** (ficha) abre una pestaña con el paquete y lanza el diálogo de impresión del navegador.
+- **Imprimir** (ficha del participante) abre una pestaña con sus cartas y lanza el diálogo de impresión del navegador. Se imprime de un participante cada vez; para varios, usa **Exportar**.
+- **Imprimir nuevas** (solo las cartas aún no impresas) e **Imprimir esta carta** están en la misma ficha.
+- **Cartas que solo acompañan a un adjunto**: si el texto del correo no dice nada propio al participante («Carta Juan Pérez», «Adjunto la carta para Ana. Un saludo», «Por si acaso no la habéis recibido, os la paso en Word») y el adjunto es un PDF, Word u ODT, **al imprimir al participante o sus cartas nuevas no sale el texto de esa nota**. De un Word u ODT sale la misma hoja de siempre (Para, De, fecha, asunto y el documento) sin la nota. Si el único contenido es un PDF, no sale hoja y el PDF va en **PDF de adjuntos**; la barra de impresión indica cuántas hojas se han omitido. Un mensaje corto con contenido propio («Te queremos mucho, ¡ánimo!») sigue imprimiéndose, y **Imprimir esta carta** imprime siempre la carta completa, con su nota (también «Imprimir nuevas» y «Imprimir todas» omiten la nota). Las imágenes solas, y las cartas con un adjunto que no se puede imprimir, mantienen su hoja. Esta omisión se desactiva con el ajuste **Imprimir también los correos que solo acompañan a un adjunto** de **Configuración** (`PRINT_COVER_NOTES=true`). Solo se aplica a la impresión; la exportación `.html`, `.txt` y `.json` lleva todas las cartas.
 - **Cada carta empieza en una hoja nueva** y nunca comparte página con otra; si es larga, ocupa las hojas que necesite. Al imprimir solo salen las cartas: el nombre del participante y el número de cartas se ven en pantalla, pero no en papel (cada carta ya lleva «Para: …»).
 - Cada carta lleva arriba «Para: Nombre», así que se puede entregar suelta.
 - **Formato original**: si el correo se escribió con colores, fuentes, tamaños, negritas o alineación (por ejemplo, desde Gmail web u Outlook), la carta se imprime **con ese mismo aspecto**, y las imágenes insertadas en el texto salen en su sitio. Si el correo es solo texto (habitual desde el móvil), se imprime con la tipografía del paquete. El interruptor **«Formato original»** (barra de lote y ficha del participante, activado por defecto) permite imprimir o exportar todas con el mismo formato. Afecta a la impresión y al `.html`; el `.txt` y el `.json` llevan siempre el texto.
@@ -428,7 +430,7 @@ Opcional (`LETTER_SHEET_ENABLED=true`, desactivado por defecto; también en **Co
 
 ## Configuración desde el panel
 
-El menú **Configuración** permite cambiar y guardar sin editar `.env`: las etiquetas de Gmail (activar, prefijo opcional, nombre de la etiqueta de impresas), qué correos se leen (búsqueda, día de inicio, id de etiqueta), el ritmo de descarga, el intervalo de la sincronización automática y la [hoja de cartas en Google Drive](#hoja-de-cartas-en-google-drive).
+El menú **Configuración** permite cambiar y guardar sin editar `.env`: las etiquetas de Gmail (activar, prefijo opcional, nombre de la etiqueta de impresas), qué correos se leen (búsqueda, día de inicio, id de etiqueta), el ritmo de descarga, el intervalo de la sincronización automática, si se imprimen los correos que solo acompañan a un adjunto y la [hoja de cartas en Google Drive](#hoja-de-cartas-en-google-drive).
 
 - Se guarda en `data/settings.json` y **tiene prioridad sobre `.env`**. Borrar ese archivo devuelve los valores de `.env`.
 - Se aplica al guardar, sin reiniciar (no se puede mientras hay una sincronización en curso). El intervalo automático (y todo en modo demostración) se aplica al reiniciar: la pantalla lo avisa con los campos afectados y un botón **Reiniciar ahora**, que solo está disponible si la aplicación se arrancó con `start.cmd` / `start.sh`; si no, hay que pararla y arrancarla a mano.
@@ -650,6 +652,7 @@ Todas están en `.env.example`, comentadas.
 | `GMAIL_PRINTED_LABEL` | `Impreso` | Etiqueta que se añade a las cartas impresas. |
 | `GMAIL_MOVE_ENABLED` | `false` | Si es `true`, las cartas identificadas salen de la bandeja de entrada. No afecta al etiquetado. |
 | `LETTER_SHEET_ENABLED` | `false` | Si es `true`, tras cada búsqueda automática se actualiza una [hoja de Google Drive](#hoja-de-cartas-en-google-drive) con las cartas recibidas e impresas por participante. |
+| `PRINT_COVER_NOTES` | `false` | Si es `true`, al imprimir también salen los correos cuyo texto solo acompaña a un adjunto PDF, Word u ODT (también en **Configuración**). |
 | `EXPORT_DIR` | `./exports` | Carpeta de exportaciones. |
 | `CACHE_DIR` | `./cache` | Caché de adjuntos. |
 | `MAX_ATTACHMENT_MB` | `15` | Tamaño máximo de adjunto que se procesa. |

@@ -107,6 +107,10 @@ export const DEFAULTS = Object.freeze({
   AUTO_REPLY_IGNORE_CONFIDENCE: 0.9,
   TIME_ZONE: 'Europe/Madrid',
   SIGNATURE_ONLY_MAX_CHARS: 20,
+  /** An e-mail text longer than this (letters and digits, signature and quotes excluded) is never treated as a cover note. */
+  COVER_NOTE_MAX_CHARS: 300,
+  /** A cover note leaves at most this many words of its own once greetings, delivery words and names are removed. */
+  COVER_NOTE_MAX_CONTENT_WORDS: 2,
   SYNC_MIN_INTERVAL_SECONDS: 30,
   SYNC_LOCK_TTL_SECONDS: 300,
 });

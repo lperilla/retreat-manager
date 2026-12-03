@@ -26,6 +26,7 @@ body {
   background: #fff; color: #1f3b57; cursor: pointer; font-weight: 600;
 }
 .packet-toolbar button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+.packet-toolbar-note { flex-basis: 100%; margin: 0; font-size: 10pt; opacity: .9; }
 .participant { margin: 0 0 3rem; }
 .participant-header { border-bottom: 2px solid #1d1d1b; margin: 0 0 1.25rem; padding: 0 .25rem .5rem; }
 .participant-header h1 { margin: 0; font-size: 20pt; font-weight: 700; letter-spacing: .01em; }
@@ -56,7 +57,7 @@ body {
 .letter-image, .letter-inline-image { margin: 1rem 0; text-align: center; }
 .letter-image img, .letter-inline-image img { max-width: 100%; height: auto; border: 1px solid #ddd6c8; }
 .letter-body .letter-inline-image { white-space: normal; }
-.letter-document { margin: 1rem 0 0; padding: .75rem 1rem; border-left: 3px solid #cfcac0; background: #faf8f3; }
+.letter-document { margin: 1rem 0 0; }
 .letter-document h3 { margin: 0 0 .5rem; font-size: 10.5pt; color: #555; font-weight: 600; }
 .attachment-note { color: #7a2e2e; font-size: 10pt; }
 img { max-width: 100%; height: auto; }
@@ -77,7 +78,6 @@ img { max-width: 100%; height: auto; }
   .letter { break-before: page; page-break-before: always; }
   .letter-header { break-inside: avoid; page-break-inside: avoid; break-after: avoid; page-break-after: avoid; }
   .letter-attachments img, .letter-image, .letter-inline-image { break-inside: avoid; page-break-inside: avoid; }
-  .letter-document { background: none; }
   .letter-formatted-image { break-inside: avoid; page-break-inside: avoid; }
   /* Keep the colours chosen by the sender (backgrounds and coloured text) when printing. */
   .letter-formatted, .letter-formatted * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

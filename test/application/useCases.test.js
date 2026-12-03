@@ -308,8 +308,8 @@ describe('UpdatePrintStatusUseCase', () => {
     assert.deepEqual(after.letters.filter((/** @type {any} */ l) => l.printed).map((/** @type {any} */ l) => l.messageId), [first]);
     assert.equal(after.unprintedCount, rest.length);
 
-    // Printing only the new ones leaves out the printed letter.
-    const onlyNew = await preparePrintView.execute({ participantIds: ['juan-perez'], onlyUnprinted: true });
+    // Printing only the new ones (their ids) leaves out the printed letter.
+    const onlyNew = await preparePrintView.execute({ participantIds: ['juan-perez'], messageIds: rest });
     assert.deepEqual(onlyNew.sections[0].letters.map((l) => l.messageId).sort(), [...rest].sort());
     const single = await preparePrintView.execute({ participantIds: ['juan-perez'], messageIds: [first] });
     assert.deepEqual(single.sections[0].letters.map((l) => l.messageId), [first]);

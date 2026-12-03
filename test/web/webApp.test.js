@@ -30,9 +30,9 @@ after(async () => {
 
 /**
  * Starts the real Express app on an ephemeral port.
- * @param {{ env?: Record<string, string>, accessToken?: string | null, rateLimits?: any, mailSource?: any, setup?: boolean }} [options]
+ * @param {{ env?: Record<string, string>, accessToken?: string | null, rateLimits?: any, mailSource?: any, attachmentProcessor?: any, setup?: boolean }} [options]
  */
-async function startApp({ env = {}, accessToken = null, rateLimits = DEFAULT_RATE_LIMITS, mailSource, setup = false } = {}) {
+async function startApp({ env = {}, accessToken = null, rateLimits = DEFAULT_RATE_LIMITS, mailSource, attachmentProcessor, setup = false } = {}) {
   const config = loadConfig({
     DEMO_MODE: setup ? 'false' : 'true',
     PERSISTENCE: 'json',
@@ -49,7 +49,7 @@ async function startApp({ env = {}, accessToken = null, rateLimits = DEFAULT_RAT
     logger,
     createContainer: (effective) => {
       if (setup && !effective.demoMode) throw new AppError('MAIL_SOURCE_NOT_CONFIGURED', 503);
-      return createContainer({ config: effective, overrides: { logger, ...(mailSource ? { mailSource } : {}) } });
+      return createContainer({ config: effective, overrides: { logger, ...(mailSource ? { mailSource } : {}), ...(attachmentProcessor ? { attachmentProcessor } : {}) } });
     },
   });
   const app = createWebApp({ runtime, logger, accessToken, rateLimits });
@@ -409,6 +409,16 @@ describe('web API', () => {
     assert.ok(html.includes('Lucía Fernández'));
     assert.ok(html.includes('page-break-before: always'));
 
+    // The merged attachments PDF can be shown in the browser (?inline=1) as well as downloaded.
+    const merged = await (await app.post('/api/exports', { participantIds: ['elena-castillo'], format: 'pdf' })).json();
+    const shown = await app.fetch(`${merged.downloadUrl}?inline=1`);
+    assert.equal(shown.status, 200);
+    assert.match(shown.headers.get('content-disposition') ?? '', /^inline/);
+    assert.match(shown.headers.get('content-type') ?? '', /application\/pdf/);
+    assert.match((await app.fetch(merged.downloadUrl)).headers.get('content-disposition') ?? '', /attachment/);
+    // Other formats are never shown inline.
+    assert.match((await app.fetch(`${result.downloadUrl}?inline=1`)).headers.get('content-disposition') ?? '', /attachment/);
+
     assert.equal((await app.post('/api/exports', { participantIds: ['lucia-fernandez'], format: 'docx' })).status, 400);
     assert.equal((await app.fetch('/api/exports/..%2F..%2Fpackage.json')).status, 400);
     const missing = await app.fetch('/api/exports/cartas_x_20260101-000000.html');
@@ -417,6 +427,58 @@ describe('web API', () => {
 
     const marked = await app.post('/api/print-status', { participantIds: ['lucia-fernandez'], status: 'printed' });
     assert.equal((await marked.json()).statuses[0].status, 'printed');
+  });
+
+  it('leaves out a cover note when printing the whole participant or the new letters, but not "Imprimir esta carta"', async () => {
+    const mailSource = new ScriptedMailSource(() => ({
+      letters: [
+        makeMessage({
+          messageId: 'cover-note',
+          subject: 'Carta para Lucía Fernández',
+          body: 'Adjunto carta para Lucía Fernández.',
+          attachments: [{ filename: 'carta.pdf', mimeType: 'application/pdf', size: 2000, contentId: null, attachmentId: 'a1' }],
+        }),
+      ],
+      deletedMessageIds: [],
+      nextCursor: 'c1',
+    }));
+    const attachmentProcessor = { classify: () => 'pdf', getContent: async () => null, extractText: async () => '' };
+    const app = await startApp({ mailSource, attachmentProcessor });
+    await app.post('/api/sync', { mode: 'incremental' });
+    await waitForSync(app);
+
+    const base = '/print?participantIds=lucia-fernandez';
+    const isShown = async (query) => (await (await app.fetch(`${base}${query}`)).text()).includes('Adjunto carta para');
+    assert.equal(await isShown(''), false);
+    assert.equal(await isShown('&messageIds=cover-note'), false, 'one new letter is still "Imprimir nuevas"');
+    assert.equal(await isShown('&messageIds=cover-note&individual=1'), true, '"Imprimir esta carta" prints it as it is');
+  });
+
+  it('prints cover notes too when the setting is on, without restarting', async () => {
+    const mailSource = new ScriptedMailSource(() => ({
+      letters: [
+        makeMessage({
+          messageId: 'cover-note',
+          subject: 'Carta para Lucía Fernández',
+          body: 'Adjunto carta para Lucía Fernández.',
+          attachments: [{ filename: 'carta.pdf', mimeType: 'application/pdf', size: 2000, contentId: null, attachmentId: 'a1' }],
+        }),
+      ],
+      deletedMessageIds: [],
+      nextCursor: 'c1',
+    }));
+    const attachmentProcessor = { classify: () => 'pdf', getContent: async () => null, extractText: async () => '' };
+    const app = await startApp({ mailSource, attachmentProcessor, env: { DATA_DIR: join(exportDir, 'cover-note-settings-data') } });
+    await app.post('/api/sync', { mode: 'incremental' });
+    await waitForSync(app);
+    const isShown = async () => (await (await app.fetch('/print?participantIds=lucia-fernandez')).text()).includes('Adjunto carta para');
+
+    assert.equal((await (await app.fetch('/api/settings')).json()).values.printCoverNotes, false);
+    assert.equal(await isShown(), false);
+    const saved = await app.put('/api/settings', { values: { printCoverNotes: true } });
+    assert.equal(saved.status, 200);
+    assert.equal((await saved.json()).values.printCoverNotes, true);
+    assert.equal(await isShown(), true);
   });
 
   it('renders the print view with escaped content and linked assets', async () => {
@@ -452,6 +514,11 @@ describe('web API', () => {
     const empty = await app.fetch('/print');
     assert.equal(empty.status, 400);
     assert.match(await empty.text(), /Selecciona al menos un participante/);
+
+    // The print view is for one participant at a time; several go through Exportar.
+    const several = await app.fetch('/print?participantIds=lucia-fernandez,maria-garcia');
+    assert.equal(several.status, 400);
+    assert.match(await several.text(), /un participante cada vez/);
   });
 });
 

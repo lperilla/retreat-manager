@@ -3,9 +3,10 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { describeError } from '../../application/services/errorDescription.js';
-import { AttachmentKind, DOCX_MIME, classifyAttachment } from '../../domain/services/attachments.js';
+import { AttachmentKind, DOCX_MIME, ODT_MIME, classifyAttachment, isTextDocumentKind } from '../../domain/services/attachments.js';
 import { AppError } from '../../domain/errors.js';
 import { IMAGE_CONTENT_TYPES, detectFileType } from './fileSignature.js';
+import { extractOdtText } from './odtText.js';
 
 const DISPLAY_MAX_PX = 1600;
 const THUMBNAIL_MAX_PX = 320;
@@ -22,7 +23,8 @@ const MAX_INPUT_PIXELS = 100_000_000;
  *   served as `application/octet-stream` downloads.
  * - Images: EXIF orientation fixed, HEIC→JPEG (when the installed libvips can decode it),
  *   metadata (GPS…) stripped, display and thumbnail JPEG variants.
- * - DOCX: plain text extracted with mammoth (rendered as text, never as HTML).
+ * - DOCX: plain text extracted with mammoth; ODT: plain text read from content.xml (jszip).
+ *   Both are rendered as text, never as HTML.
  * @implements {import('../../application/ports/AttachmentProcessorPort.js').AttachmentProcessorPort}
  */
 export class AttachmentProcessor {
@@ -148,7 +150,7 @@ export class AttachmentProcessor {
     const detected = detectFileType(bytes);
     if (kind === AttachmentKind.IMAGE) return detected !== null && detected in IMAGE_CONTENT_TYPES;
     if (kind === AttachmentKind.PDF) return detected === 'pdf';
-    if (kind === AttachmentKind.DOCX) return detected === 'zip';
+    if (isTextDocumentKind(kind)) return detected === 'zip';
     return false;
   }
 
@@ -167,6 +169,7 @@ export class AttachmentProcessor {
       if (verified && kind === AttachmentKind.IMAGE) mimeType = IMAGE_CONTENT_TYPES[/** @type {keyof typeof IMAGE_CONTENT_TYPES} */ (detectFileType(original))];
       if (verified && kind === AttachmentKind.PDF) mimeType = 'application/pdf';
       if (verified && kind === AttachmentKind.DOCX) mimeType = DOCX_MIME;
+      if (verified && kind === AttachmentKind.ODT) mimeType = ODT_MIME;
       return { data: original, mimeType, filename: attachment.filename, verified };
     }
 
@@ -204,26 +207,36 @@ export class AttachmentProcessor {
    */
   async extractText({ messageId, attachment }) {
     this.#assertAllowed(attachment);
-    if (classifyAttachment(attachment) !== AttachmentKind.DOCX) {
-      throw new AppError('ATTACHMENT_NOT_PROCESSABLE', 422, undefined, { reason: 'not a DOCX document' });
+    const kind = classifyAttachment(attachment);
+    if (!isTextDocumentKind(kind)) {
+      throw new AppError('ATTACHMENT_NOT_PROCESSABLE', 422, undefined, { reason: 'not a DOCX or ODT document' });
     }
     const file = join(this.#cacheDirFor(messageId, attachment), 'text.txt');
     const cached = await this.#readCache(file);
     if (cached) return cached.toString('utf8');
     const original = await this.#original(messageId, attachment);
-    if (!this.#verified(AttachmentKind.DOCX, original)) {
-      throw new AppError('ATTACHMENT_NOT_PROCESSABLE', 422, undefined, { reason: 'content is not a DOCX archive' });
+    if (!this.#verified(kind, original)) {
+      throw new AppError('ATTACHMENT_NOT_PROCESSABLE', 422, undefined, { reason: 'content is not a DOCX or ODT archive' });
     }
     let text;
     try {
-      const { default: mammoth } = await import('mammoth');
-      const result = await mammoth.extractRawText({ buffer: original });
-      text = normalizeExtractedText(result.value);
+      text = normalizeExtractedText(kind === AttachmentKind.ODT ? await extractOdtText(original) : await this.#docxText(original));
     } catch (error) {
+      if (error instanceof AppError) throw error;
       throw new AppError('ATTACHMENT_NOT_PROCESSABLE', 422, undefined, { reason: describeError(error) });
     }
     await this.#writeCache(file, text);
     return text;
+  }
+
+  /**
+   * @param {Buffer} original
+   * @returns {Promise<string>}
+   */
+  async #docxText(original) {
+    const { default: mammoth } = await import('mammoth');
+    const result = await mammoth.extractRawText({ buffer: original });
+    return result.value;
   }
 }
 

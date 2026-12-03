@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { markPending, markPrinted } from '../../src/domain/entities/PrintStatus.js';
 import {
   buildBatchExportPayload,
   resolveSelection,
   selectAllParticipants,
-  selectParticipantsPendingPrint,
   selectParticipantsWithLetters,
 } from '../../src/domain/services/batchSelection.js';
 import { computeParticipantStats } from '../../src/domain/services/counting.js';
@@ -28,17 +26,6 @@ describe('batch selection helpers', () => {
     assert.deepEqual(selectParticipantsWithLetters(PARTICIPANTS, stats), ['ana-martin', 'juan-perez', 'pedro-sanchez']);
     assert.deepEqual(selectParticipantsWithLetters(PARTICIPANTS, { 'maria-lopez': 2, 'ana-martin': 0 }), ['maria-lopez']);
     assert.deepEqual(selectParticipantsWithLetters(PARTICIPANTS, new Map([['juan-perez', 1]])), ['juan-perez']);
-  });
-
-  it('selects participants pending print (no status counts as pending)', () => {
-    const now = new Date('2025-11-04T10:00:00Z');
-    const statuses = [markPrinted('ana-martin', now), markPrinted('juan-perez', now), markPending('pedro-sanchez')];
-    assert.deepEqual(selectParticipantsPendingPrint(PARTICIPANTS, statuses), [
-      'lucia-fernandez',
-      'maria-garcia',
-      'maria-lopez',
-      'pedro-sanchez',
-    ]);
   });
 });
 

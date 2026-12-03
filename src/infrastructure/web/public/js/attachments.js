@@ -164,7 +164,7 @@ function attachmentBlock(letter, attachment) {
   }
   if (attachment.kind === 'image') return imageFigure(letter, attachment, 'attachment-thumb');
   if (attachment.kind === 'pdf') return pdfCard(letter, attachment);
-  if (attachment.kind === 'docx') return docxBlock(letter, attachment);
+  if (attachment.kind === 'docx' || attachment.kind === 'odt') return docxBlock(letter, attachment);
   return card('Adjunto no imprimible', detail, [
     linkButton(attachmentUrl(letter.messageId, attachment.index, { download: true }), 'Descargar', { download: true }),
   ]);

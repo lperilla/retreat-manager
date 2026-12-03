@@ -6,7 +6,7 @@ import { definePort } from './definePort.js';
  *
  * @typedef {import('../../domain/entities/Letter.js').AttachmentMeta} AttachmentMeta
  *
- * @typedef {'image' | 'pdf' | 'docx' | 'unsupported' | 'blocked'} AttachmentKind
+ * @typedef {'image' | 'pdf' | 'docx' | 'odt' | 'unsupported' | 'blocked'} AttachmentKind
  *
  * @typedef {'original' | 'display' | 'thumbnail'} AttachmentVariant
  *   original  = the file as received (served with a safe content type);
@@ -22,7 +22,7 @@ import { definePort } from './definePort.js';
  * @typedef {Object} AttachmentProcessorPort
  * @property {(attachment: AttachmentMeta) => AttachmentKind} classify
  * @property {(request: { messageId: string, attachment: AttachmentMeta, variant: AttachmentVariant }) => Promise<AttachmentContent>} getContent
- * @property {(request: { messageId: string, attachment: AttachmentMeta }) => Promise<string>} extractText  DOCX → plain text.
+ * @property {(request: { messageId: string, attachment: AttachmentMeta }) => Promise<string>} extractText  DOCX or ODT → plain text.
  */
 
 export const AttachmentProcessorPort = definePort('AttachmentProcessorPort', ['classify', 'getContent', 'extractText']);

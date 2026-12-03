@@ -1,11 +1,10 @@
 /**
- * Batch selection helpers ("Seleccionar todos", "con cartas", "pendientes de imprimir")
+ * Batch selection helpers ("Seleccionar todos", "con cartas")
  * and the builder of the renderer-agnostic batch export payload.
  */
 import { DEFAULTS } from '../constants.js';
 import { createBatchExportPayload } from '../entities/BatchExportPayload.js';
 import { compareParticipantsByName, sortParticipantsByName } from '../entities/Participant.js';
-import { isPendingPrint } from '../entities/PrintStatus.js';
 import { AppError } from '../errors.js';
 import { groupParticipantLetters } from './grouping.js';
 
@@ -25,16 +24,6 @@ function toCountMap(counts) {
 }
 
 /**
- * @param {Map<string, import('../entities/PrintStatus.js').PrintStatus> | ReadonlyArray<import('../entities/PrintStatus.js').PrintStatus> | null | undefined} statuses
- * @returns {Map<string, import('../entities/PrintStatus.js').PrintStatus>}
- */
-function toStatusMap(statuses) {
-  if (!statuses) return new Map();
-  if (statuses instanceof Map) return statuses;
-  return new Map(statuses.map((s) => [s.participantId, s]));
-}
-
-/**
  * @param {readonly import('../entities/Participant.js').Participant[]} participants
  * @returns {string[]}
  */
@@ -51,19 +40,6 @@ export function selectParticipantsWithLetters(participants, letterCounts) {
   const counts = toCountMap(letterCounts);
   return sortParticipantsByName(participants)
     .filter((p) => (counts.get(p.id) ?? 0) > 0)
-    .map((p) => p.id);
-}
-
-/**
- * Participants without a stored print status count as pending.
- * @param {readonly import('../entities/Participant.js').Participant[]} participants
- * @param {Map<string, import('../entities/PrintStatus.js').PrintStatus> | ReadonlyArray<import('../entities/PrintStatus.js').PrintStatus>} printStatuses
- * @returns {string[]}
- */
-export function selectParticipantsPendingPrint(participants, printStatuses) {
-  const statuses = toStatusMap(printStatuses);
-  return sortParticipantsByName(participants)
-    .filter((p) => isPendingPrint(statuses.get(p.id)))
     .map((p) => p.id);
 }
 

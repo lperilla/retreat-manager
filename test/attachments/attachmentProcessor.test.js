@@ -4,11 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
+import JSZip from 'jszip';
 import sharp from 'sharp';
 
 import { createAttachmentMeta } from '../../src/domain/entities/Letter.js';
 import { AttachmentProcessor, normalizeExtractedText } from '../../src/infrastructure/attachments/AttachmentProcessor.js';
 import { detectFileType } from '../../src/infrastructure/attachments/fileSignature.js';
+import { odtXmlToText } from '../../src/infrastructure/attachments/odtText.js';
 import { NullLogger } from '../../src/infrastructure/logging/NullLogger.js';
 import { DEMO_ATTACHMENT_ASSETS, DEMO_WAVES } from '../../src/infrastructure/persistence/json/demo/demoData.js';
 
@@ -40,6 +42,17 @@ function fakeSource(files) {
       return data;
     },
   };
+}
+
+/**
+ * Synthetic ODT (OpenDocument text) document with the given body XML.
+ * @param {string} bodyXml
+ */
+function makeOdt(bodyXml) {
+  return new JSZip()
+    .file('mimetype', 'application/vnd.oasis.opendocument.text')
+    .file('content.xml', `<office:document-content><office:body><office:text>${bodyXml}</office:text></office:body></office:document-content>`)
+    .generateAsync({ type: 'uint8array' });
 }
 
 /**
@@ -164,6 +177,36 @@ describe('AttachmentProcessor documents', () => {
     await assert.rejects(p.extractText({ messageId: 'm', attachment: meta({ filename: 'a.pdf', mimeType: 'application/pdf', size: 10, attachmentId: 'x' }) }), {
       code: 'ATTACHMENT_NOT_PROCESSABLE',
     });
+  });
+
+  it('extracts ODT text, keeps paragraphs and caches it', async () => {
+    const odt = await makeOdt('<text:p>Querido Diego:</text:p><text:p text:style-name="P1"/><text:p>Te escribo <text:span>desde</text:span> casa.<text:line-break/>Un abrazo &amp; ánimo.</text:p>');
+    const source = fakeSource({ o1: odt });
+    const p = processor(source);
+    const attachment = meta({ filename: 'Carta.odt', mimeType: 'application/vnd.oasis.opendocument.text', size: odt.length, attachmentId: 'o1' });
+    const text = await p.extractText({ messageId: 'm', attachment });
+    assert.equal(text, 'Querido Diego:\n\nTe escribo desde casa.\nUn abrazo & ánimo.');
+    await p.extractText({ messageId: 'm', attachment });
+    assert.equal(source.calls.length, 1);
+    const served = await p.getContent({ messageId: 'm', attachment, variant: 'original' });
+    assert.equal(served.mimeType, 'application/vnd.oasis.opendocument.text');
+    assert.equal(served.verified, true);
+  });
+
+  it('rejects a zip that is not an ODT document and an ODT without content', async () => {
+    const notOdt = await new JSZip().file('mimetype', 'application/zip').file('content.xml', '<office:text></office:text>').generateAsync({ type: 'uint8array' });
+    const empty = await new JSZip().file('mimetype', 'application/vnd.oasis.opendocument.text').generateAsync({ type: 'uint8array' });
+    const p = processor(fakeSource({ a: notOdt, b: empty }));
+    for (const id of ['a', 'b']) {
+      const attachment = meta({ filename: `${id}.odt`, mimeType: 'application/vnd.oasis.opendocument.text', size: 100, attachmentId: id });
+      await assert.rejects(p.extractText({ messageId: 'm', attachment }), { code: 'ATTACHMENT_NOT_PROCESSABLE' });
+    }
+  });
+
+  it('converts ODT XML to plain text: tabs, repeated spaces, table cells and entities, never markup', () => {
+    const xml = '<office:document-content><office:text><text:h>T&#xED;tulo</text:h><text:p>a<text:tab/>b<text:s text:c="3"/>c &lt;b&gt;</text:p><table:table><table:table-row><table:table-cell><text:p>x</text:p></table:table-cell><table:table-cell><text:p>y</text:p></table:table-cell></table:table-row></table:table></office:text></office:document-content>';
+    assert.equal(odtXmlToText(xml), 'Título\na\tb   c <b>\nx\ny\n');
+    assert.equal(odtXmlToText('<office:document-content/>'), '');
   });
 
   it('normalizes extracted text', () => {

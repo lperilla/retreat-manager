@@ -2,7 +2,7 @@
  * Attachment classification from METADATA only (filename + MIME type). Pure function:
  * the adapter that downloads files additionally verifies the real content (magic bytes).
  *
- * Allowlist: JPEG, PNG, WEBP, GIF, HEIC/HEIF images, PDF and DOCX.
+ * Allowlist: JPEG, PNG, WEBP, GIF, HEIC/HEIF images, PDF, DOCX and ODT.
  * SVG, executables, scripts and HTML are BLOCKED (never processed nor downloaded).
  * Anything else is UNSUPPORTED ("Adjunto no imprimible", download only).
  */
@@ -12,11 +12,22 @@ export const AttachmentKind = Object.freeze({
   IMAGE: 'image',
   PDF: 'pdf',
   DOCX: 'docx',
+  ODT: 'odt',
   UNSUPPORTED: 'unsupported',
   BLOCKED: 'blocked',
 });
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const ODT_MIME = 'application/vnd.oasis.opendocument.text';
+
+/**
+ * Word-processor documents whose text is extracted and printed as part of the letter.
+ * @param {string} kind  One of AttachmentKind.
+ * @returns {boolean}
+ */
+export function isTextDocumentKind(kind) {
+  return kind === AttachmentKind.DOCX || kind === AttachmentKind.ODT;
+}
 
 const IMAGE_MIMES = new Map([
   ['image/jpeg', ['.jpg', '.jpeg', '.jfif']],
@@ -74,6 +85,7 @@ export function classifyAttachment(attachment) {
   if (IMAGE_MIMES.has(mime) || (generic && IMAGE_EXTENSIONS.has(extension))) return AttachmentKind.IMAGE;
   if (mime === 'application/pdf' || (generic && extension === '.pdf')) return AttachmentKind.PDF;
   if (mime === DOCX_MIME || ((generic || mime === 'application/zip') && extension === '.docx')) return AttachmentKind.DOCX;
+  if (mime === ODT_MIME || ((generic || mime === 'application/zip') && extension === '.odt')) return AttachmentKind.ODT;
   return AttachmentKind.UNSUPPORTED;
 }
 

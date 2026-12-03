@@ -63,8 +63,8 @@ export async function loadParticipant(participantId) {
   // Letters on screen not printed yet: "Imprimir nuevas" prints exactly these.
   const unprintedIds = data.letters.filter((/** @type {any} */ l) => !l.printed).map((/** @type {any} */ l) => l.messageId);
   const offerNew = unprintedIds.length > 0 && unprintedIds.length < data.letters.length;
-  const printAll = () => void printLetters([participant.id], afterDate);
-  const printNew = () => void printLetters([participant.id], afterDate, { messageIds: unprintedIds });
+  const printAll = () => void printLetters(participant.id, afterDate);
+  const printNew = () => void printLetters(participant.id, afterDate, { messageIds: unprintedIds });
 
   /** @param {string} id @param {string} label @param {boolean} checked @param {(on: boolean) => void} onChange @param {string} [title] */
   const optionSwitch = (id, label, checked, onChange, title) =>
@@ -292,7 +292,7 @@ function lettersCardWithActions(letter, participantId, everPrinted, reload) {
         type: 'button',
         class: 'btn btn-sm btn-outline-primary',
         text: 'Imprimir esta carta',
-        onClick: () => void printLetters([participantId], null, { messageIds: [letter.messageId] }),
+        onClick: () => void printLetters(participantId, null, { messageIds: [letter.messageId], individual: true }),
       }),
       h('button', {
         type: 'button',

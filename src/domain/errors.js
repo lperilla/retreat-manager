@@ -37,6 +37,7 @@ export const ERROR_MESSAGES = Object.freeze({
   INVALID_SYNC_STATE: 'El estado de sincronización no es válido.',
   INVALID_PRINT_STATUS: 'El estado de impresión no es válido.',
   EMPTY_SELECTION: 'Selecciona al menos un participante.',
+  PRINT_ONE_PARTICIPANT: 'La impresión se hace de un participante cada vez. Para varios, usa Exportar.',
   SYNC_IN_PROGRESS: 'Ya hay una sincronización en curso.',
   SYNC_COOLDOWN: 'Espera unos segundos antes de volver a sincronizar.',
   SYNC_FAILED: 'La sincronización ha fallado; se muestran los últimos datos guardados.',

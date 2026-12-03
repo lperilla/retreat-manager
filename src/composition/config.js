@@ -18,6 +18,7 @@ const PERSISTENCE_KINDS = Object.freeze(['mongo', 'json', 'sqlite']);
  * @property {{ query: string, labelId: string | null, startDate: string | null, startAt: Date | null, credentialsPath: string, tokenPath: string, concurrency: number, requestsPerSecond: number, labels: { enabled: boolean, participantPrefix: string, printedLabel: string, moveEnabled: boolean } }} gmail
  *           `startDate` (YYYY-MM-DD, local day in `timeZone`) → `startAt`: first instant of that day.
  * @property {{ enabled: boolean, statePath: string }} letterSheet  Optional Google Sheet with the letters received and printed per participant; `statePath` remembers its id.
+ * @property {{ coverNotes: boolean }} print  `coverNotes`: also print the e-mail sheet of letters whose text only accompanies a PDF, Word or ODT attachment.
  * @property {string}  exportDir
  * @property {string}  cacheDir
  * @property {number}  maxAttachmentMb
@@ -179,6 +180,9 @@ export function loadConfig(env = process.env, { rootDir = process.cwd() } = {}) 
     letterSheet: Object.freeze({
       enabled: bool(env, 'LETTER_SHEET_ENABLED', false),
       statePath: resolve(dataDir, 'letter-sheet.json'),
+    }),
+    print: Object.freeze({
+      coverNotes: bool(env, 'PRINT_COVER_NOTES', false),
     }),
     exportDir: path('EXPORT_DIR', './exports'),
     cacheDir: path('CACHE_DIR', './cache'),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { AttachmentKind, DOCX_MIME, classifyAttachment, fileExtension, isInlineImage } from '../../src/domain/services/attachments.js';
+import { AttachmentKind, DOCX_MIME, ODT_MIME, classifyAttachment, fileExtension, isInlineImage, isTextDocumentKind } from '../../src/domain/services/attachments.js';
 
 const kind = (filename, mimeType) => classifyAttachment({ filename, mimeType });
 
@@ -21,6 +21,16 @@ describe('classifyAttachment', () => {
     assert.equal(kind('carta.pdf', 'application/octet-stream'), AttachmentKind.PDF);
     assert.equal(kind('Carta Diego.docx', DOCX_MIME), AttachmentKind.DOCX);
     assert.equal(kind('carta.docx', 'application/zip'), AttachmentKind.DOCX);
+  });
+
+  it('accepts ODT by MIME type or extension and treats it as a text document like DOCX', () => {
+    assert.equal(kind('Carta.odt', ODT_MIME), AttachmentKind.ODT);
+    assert.equal(kind('Carta Alvaro Aular..odt', 'application/octet-stream'), AttachmentKind.ODT);
+    assert.equal(kind('carta.odt', 'application/zip'), AttachmentKind.ODT);
+    assert.equal(kind('hoja.ods', 'application/vnd.oasis.opendocument.spreadsheet'), AttachmentKind.UNSUPPORTED);
+    assert.equal(isTextDocumentKind(AttachmentKind.ODT), true);
+    assert.equal(isTextDocumentKind(AttachmentKind.DOCX), true);
+    assert.equal(isTextDocumentKind(AttachmentKind.PDF), false);
   });
 
   it('rejects SVG, executables, scripts, HTML and macro documents', () => {

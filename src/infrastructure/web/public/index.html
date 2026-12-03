@@ -182,7 +182,7 @@
           <div class="step-head"><span class="step-number">3</span><h2 class="step-title">Imprimir</h2></div>
           <p class="step-value" id="step-print-value">—</p>
           <p class="step-detail" id="step-print-detail"></p>
-          <div class="step-action"><button type="button" class="btn btn-primary btn-sm" id="step-print-pending">Imprimir pendientes</button></div>
+          <div class="step-action"><button type="button" class="btn btn-outline-secondary btn-sm" id="step-print-pending">Ver pendientes</button></div>
         </article>
       </div>
       <!-- Who has most, fewest and no letters (the reason the letters are counted). -->
@@ -390,6 +390,13 @@
           </div>
           </div>
 
+          <h2 class="h5">Impresión</h2>
+          <div class="form-check form-switch mb-4">
+            <input class="form-check-input" type="checkbox" role="switch" id="set-printCoverNotes">
+            <label class="form-check-label" for="set-printCoverNotes">Imprimir también los correos que solo acompañan a un adjunto</label>
+            <div class="form-text">Correos cuyo texto no es la carta (por ejemplo «Adjunto la carta») y que traen la carta como PDF, Word u ODT. Desactivado, esos textos no se imprimen.</div>
+          </div>
+
           <h2 class="h5">Qué correos se leen</h2>
           <div class="row g-3 mb-4">
             <div class="col-md-6">
@@ -468,7 +475,6 @@
             <li><button type="button" class="dropdown-item" data-export="json">Datos (.json)</button></li>
           </ul>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="batch-print">Imprimir</button>
       </div>
     </div>
   </div>

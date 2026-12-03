@@ -1,5 +1,6 @@
 import { describeError } from '../../application/services/errorDescription.js';
-import { AttachmentKind, CID_MARKER, classifyAttachment } from '../../domain/services/attachments.js';
+import { AttachmentKind, CID_MARKER, classifyAttachment, isInlineImage, isTextDocumentKind } from '../../domain/services/attachments.js';
+import { isCoverNoteLetter } from '../../domain/services/coverNote.js';
 import { parseSenderName } from '../../domain/services/text.js';
 import { CID_IMAGE, sanitizeLetterHtml } from '../html/letterHtml.js';
 import { escapeHtml, formatBytes, formatDateTime, lettersLabel } from './format.js';
@@ -10,12 +11,14 @@ const DEFAULT_MAX_EMBEDDED_BYTES = 40 * 1024 * 1024;
 
 /**
  * @typedef {Object} HtmlRenderOptions
- * @property {boolean} [includeAttachments]  Embed images, DOCX text and notes for other files (default true).
+ * @property {boolean} [includeAttachments]  Embed images, DOCX/ODT text and notes for other files (default true).
  * @property {boolean} [originalFormat]      Keep each e-mail's own colours, fonts and sizes when it has them (default true).
  * @property {string}  [stylesheetHref]      Link a stylesheet instead of embedding it (served print view).
  * @property {string}  [scriptHref]          Optional external script (served print view: print button).
  * @property {string}  [iconHref]            Tab icon (served print view only; exported files stay self-contained).
  * @property {boolean} [toolbar]             Show the on-screen toolbar with the print button.
+ * @property {boolean} [omitCoverNotes]      For letters whose text only accompanies a PDF, Word or ODT (print view of several letters): leave out
+ *           that text and, when there is no Word/ODT or image to print, the whole sheet (PDFs go in the PDF export).
  * @property {(messageId: string, index: number, variant: 'display' | 'thumbnail') => string} [attachmentUrl]
  *           Served print view: reference images by URL instead of embedding them.
  */
@@ -28,7 +31,7 @@ const DEFAULT_MAX_EMBEDDED_BYTES = 40 * 1024 * 1024;
  * fonts and sizes (sanitized again here as defence in depth).
  *
  * With attachments included, images (EXIF-rotated JPEG) are embedded, `[cid:…]` markers are
- * replaced by the inline image, DOCX text is printed as part of the letter, and PDFs or
+ * replaced by the inline image, DOCX and ODT text is printed as part of the letter, and PDFs or
  * unsupported files are listed as notes.
  * @implements {import('../../application/ports/ExportRendererPort.js').ExportRendererPort}
  */
@@ -77,24 +80,27 @@ export class HtmlPacketRenderer {
       options.iconHref ? `<link rel="icon" href="${escapeHtml(options.iconHref)}" type="image/svg+xml">` : '',
     ].filter(Boolean);
 
-    const toolbar = options.toolbar
-      ? [
-          '<div class="packet-toolbar no-print" role="region" aria-label="Opciones de impresión">',
-          `<span>${escapeHtml(title)} · ${escapeHtml(lettersLabel(payload.letterCount))}</span>`,
-          '<button type="button" data-action="print">Imprimir</button>',
-          '</div>',
-        ].join('')
-      : '';
-
     const context = {
       timeZone,
       includeAttachments: options.includeAttachments !== false && this.#attachments !== null,
       originalFormat: options.originalFormat !== false,
       attachmentUrl: options.attachmentUrl ?? null,
       embeddedBytes: 0,
+      omitCoverNotes: options.omitCoverNotes === true,
+      omittedSheets: 0,
     };
     const sections = [];
     for (const section of payload.sections) sections.push(await this.#renderSection(section, context));
+
+    const toolbar = options.toolbar
+      ? [
+          '<div class="packet-toolbar no-print" role="region" aria-label="Opciones de impresión">',
+          `<span>${escapeHtml(title)} · ${escapeHtml(lettersLabel(payload.letterCount))}</span>`,
+          '<button type="button" data-action="print">Imprimir</button>',
+          context.omittedSheets > 0 ? `<p class="packet-toolbar-note">${escapeHtml(omittedSheetsNote(context.omittedSheets))}</p>` : '',
+          '</div>',
+        ].join('')
+      : '';
 
     return [
       '<!doctype html>',
@@ -112,7 +118,7 @@ export class HtmlPacketRenderer {
   }
 
   /**
-   * @typedef {{ timeZone: string, includeAttachments: boolean, originalFormat: boolean, attachmentUrl: HtmlRenderOptions['attachmentUrl'] | null, embeddedBytes: number }} RenderContext
+   * @typedef {{ timeZone: string, includeAttachments: boolean, originalFormat: boolean, attachmentUrl: HtmlRenderOptions['attachmentUrl'] | null, embeddedBytes: number, omitCoverNotes: boolean, omittedSheets: number }} RenderContext
    */
 
   /**
@@ -120,8 +126,21 @@ export class HtmlPacketRenderer {
    * @param {RenderContext} context
    */
   async #renderSection(section, context) {
+    const recipient = section.participant.displayName;
     const letters = [];
-    for (const letter of section.letters) letters.push(await this.#renderLetter(letter, context, section.participant.displayName));
+    let omitted = 0;
+    for (const letter of section.letters) {
+      if (context.omitCoverNotes && context.includeAttachments && isCoverNoteLetter(letter, recipient)) {
+        // Same sheet as any letter (recipient, sender, date, subject, document), without the cover note itself.
+        if (hasPrintableContent(letter)) letters.push(await this.#renderLetter(letter, context, recipient, { omitBody: true }));
+        else omitted += 1;
+      } else {
+        letters.push(await this.#renderLetter(letter, context, recipient));
+      }
+    }
+    context.omittedSheets += omitted;
+    // Every letter of this participant was a cover note with only PDFs: nothing to print here.
+    if (letters.length === 0 && omitted > 0) return '';
     return [
       '<section class="participant">',
       '<header class="participant-header">',
@@ -139,11 +158,13 @@ export class HtmlPacketRenderer {
    * @param {import('../../domain/entities/Letter.js').Letter} letter
    * @param {RenderContext} context
    * @param {string} recipient
+   * @param {{ omitBody?: boolean }} [options]  omitBody: leave out the e-mail text (a cover note); signature logos (inline images) are not printed either.
    */
-  async #renderLetter(letter, context, recipient) {
+  async #renderLetter(letter, context, recipient, { omitBody = false } = {}) {
     const sender = parseSenderName(letter.from) || letter.from || 'Remitente desconocido';
     const usedInline = new Set();
-    const body = await this.#renderBody(letter, context, usedInline);
+    if (omitBody) for (const [index, attachment] of letter.attachments.entries()) if (isInlineImage(attachment)) usedInline.add(index);
+    const body = omitBody ? '' : await this.#renderBody(letter, context, usedInline);
     const attachments = await this.#renderAttachments(letter, context, usedInline);
     return [
       '<article class="letter">',
@@ -236,7 +257,7 @@ export class HtmlPacketRenderer {
       const kind = classifyAttachment(attachment);
       if (kind === AttachmentKind.IMAGE) {
         blocks.push(await this.#imageHtml(letter, index, context, 'letter-image'));
-      } else if (kind === AttachmentKind.DOCX) {
+      } else if (isTextDocumentKind(kind)) {
         blocks.push(await this.#documentHtml(letter, index));
       } else if (kind === AttachmentKind.PDF) {
         notes.push(`<li>PDF adjunto (imprímelo aparte): ${name} (${size})</li>`);
@@ -288,14 +309,15 @@ export class HtmlPacketRenderer {
   /**
    * @param {import('../../domain/entities/Letter.js').Letter} letter
    * @param {number} index
+   * @param {{ heading?: boolean }} [options]  heading: title naming the file (default true).
    */
-  async #documentHtml(letter, index) {
+  async #documentHtml(letter, index, { heading = true } = {}) {
     const attachment = letter.attachments[index];
     try {
       const text = await /** @type {any} */ (this.#attachments).extractText({ messageId: letter.messageId, attachment });
       return [
         '<section class="letter-document">',
-        `<h3>Documento adjunto: ${escapeHtml(attachment.filename)}</h3>`,
+        heading ? `<h3>Documento adjunto: ${escapeHtml(attachment.filename)}</h3>` : '',
         `<div class="letter-body">${escapeHtml(text)}</div>`,
         '</section>',
       ].join('');
@@ -303,6 +325,27 @@ export class HtmlPacketRenderer {
       return `<p class="attachment-note">No se pudo incluir el documento «${escapeHtml(attachment.filename)}»: ${escapeHtml(friendlyReason(error))}</p>`;
     }
   }
+}
+
+/**
+ * What a cover-note letter still prints: the text of a Word/ODT or an attached (not inline) image. PDFs go in the PDF export.
+ * @param {import('../../domain/entities/Letter.js').Letter} letter
+ * @returns {boolean}
+ */
+function hasPrintableContent(letter) {
+  return letter.attachments.some((attachment) => {
+    const kind = classifyAttachment(attachment);
+    return isTextDocumentKind(kind) || (kind === AttachmentKind.IMAGE && !isInlineImage(attachment));
+  });
+}
+
+/**
+ * @param {number} count
+ * @returns {string}
+ */
+function omittedSheetsNote(count) {
+  const sheets = count === 1 ? '1 hoja omitida' : `${count} hojas omitidas`;
+  return `${sheets}: solo avisaban de un PDF adjunto. Los PDF van en «PDF de adjuntos» y cada carta se puede imprimir sola desde la ficha del participante.`;
 }
 
 /**
