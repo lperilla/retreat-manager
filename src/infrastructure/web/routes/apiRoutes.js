@@ -369,6 +369,8 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
       includeAttachments: req.body?.includeAttachments !== false,
       originalFormat: req.body?.originalFormat !== false,
       afterDate: req.body?.afterDate ?? null,
+      messageIds: req.body?.messageIds ?? null,
+      onlyUnprinted: req.body?.onlyUnprinted === true,
       actor: actorOf(req),
     });
     res.status(201).json({

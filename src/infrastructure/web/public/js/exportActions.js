@@ -46,24 +46,26 @@ async function offerMarkPrinted(participantIds, messageIds = null) {
  * @param {string[]} participantIds
  * @param {'html' | 'txt' | 'json' | 'pdf'} format  'pdf' = every PDF attachment merged into one file.
  * @param {string | null} [afterDate]
+ * @param {string[] | null} [messageIds]  Export only these letters (the new ones of a participant).
+ * @param {boolean} [onlyUnprinted]  Export only the letters of each participant not printed yet (batch).
  */
-export async function exportLetters(participantIds, format, afterDate = null) {
+export async function exportLetters(participantIds, format, afterDate = null, messageIds = null, onlyUnprinted = false) {
   if (participantIds.length === 0) {
     toast('Selecciona al menos un participante.', 'warning');
     return;
   }
   try {
-    const result = await api.createExport({ participantIds, format, afterDate, includeAttachments: state.includeAttachments, originalFormat: state.originalFormat });
+    const result = await api.createExport({ participantIds, format, afterDate, messageIds, onlyUnprinted, includeAttachments: state.includeAttachments, originalFormat: state.originalFormat });
     if (format === 'pdf') {
       // Shown in a tab (the viewer prints and saves), not downloaded: the file also stays in the export folder.
       window.open(`${result.downloadUrl}?inline=1`, '_blank', 'noopener');
       toast('PDF de adjuntos listo: todos los PDF adjuntos en un solo archivo, en el orden de las cartas.');
-      await offerMarkPrinted(result.participantIds);
+      await offerMarkPrinted(result.participantIds, messageIds);
       return;
     }
     triggerDownload(result.downloadUrl, result.filename);
     toast(`Exportación lista: ${plural(result.participantCount, 'participante', 'participantes')}, ${lettersLabel(result.letterCount)}.`);
-    await offerMarkPrinted(result.participantIds);
+    await offerMarkPrinted(result.participantIds, messageIds);
   } catch (error) {
     toastError(error);
   }

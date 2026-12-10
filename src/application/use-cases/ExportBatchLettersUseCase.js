@@ -78,6 +78,8 @@ export class ExportBatchLettersUseCase {
    *   includeAttachments?: boolean,
    *   originalFormat?: boolean,
    *   afterDate?: string | null,
+   *   messageIds?: string[] | null,  Only these letters (the new ones of a participant).
+   *   onlyUnprinted?: boolean,  Only the letters not printed yet of each participant.
    *   actor?: string,
    * }} input
    */
@@ -91,6 +93,8 @@ export class ExportBatchLettersUseCase {
     const payload = await this.#preparePrintView.execute({
       participantIds: input.participantIds,
       afterDate: input.afterDate ?? null,
+      messageIds: input.messageIds ?? null,
+      onlyUnprinted: input.onlyUnprinted === true,
     });
     const content = await renderer.render(payload, {
       includeAttachments: input.includeAttachments !== false,

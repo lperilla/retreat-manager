@@ -338,8 +338,10 @@ export function initDashboard() {
 
   for (const button of document.querySelectorAll('[data-export]')) {
     button.addEventListener('click', () => {
-      const format = /** @type {'html' | 'txt' | 'json' | 'pdf'} */ (/** @type {HTMLElement} */ (button).dataset.export);
-      void withBusy(/** @type {HTMLButtonElement} */ (button), () => exportLetters([...state.selection], format));
+      const { export: format, unprinted } = /** @type {HTMLElement} */ (button).dataset;
+      void withBusy(/** @type {HTMLButtonElement} */ (button), () =>
+        exportLetters([...state.selection], /** @type {'html' | 'txt' | 'json' | 'pdf'} */ (format), null, null, unprinted === '1'),
+      );
     });
   }
   const includeAttachments = /** @type {HTMLInputElement} */ ($('#batch-include-attachments'));

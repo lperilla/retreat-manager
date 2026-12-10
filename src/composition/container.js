@@ -329,6 +329,7 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
   const preparePrintView = new PreparePrintViewUseCase({
     participantRepository,
     letterStore,
+    printStatusRepository,
     clock,
     timeZone: config.timeZone,
   });

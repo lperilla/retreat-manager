@@ -82,7 +82,7 @@ export const api = {
   recompute: () => request('/api/assignments/recompute', { method: 'POST' }),
   // Participants module
   catalogs: () => request('/api/catalogs'),
-  participants: (/** @type {{ q?: string, filter?: string }} */ params = {}) => request(`/api/participants${query(params)}`),
+  participants: (/** @type {{ q?: string, filter?: string, tableId?: string, order?: string }} */ params = {}) => request(`/api/participants${query(params)}`),
   participant: (/** @type {string} */ id) => request(`/api/participants/${encodeURIComponent(id)}`),
   createParticipant: (/** @type {Record<string, unknown>} */ body) => request('/api/participants', { method: 'POST', body }),
   quickAddParticipant: (/** @type {{ givenNames: string, firstSurname: string, secondSurname?: string, aliases?: string[] }} */ body) =>
@@ -112,7 +112,7 @@ export const api = {
   startSync: (/** @type {'incremental' | 'full'} */ mode) => request('/api/sync', { method: 'POST', body: { mode } }),
   syncStatus: () => request('/api/sync/status'),
   syncRuns: (limit = 50) => request(`/api/sync/runs${query({ limit })}`),
-  createExport: (/** @type {{ participantIds: string[], format: string, afterDate?: string | null, includeAttachments?: boolean, originalFormat?: boolean }} */ body) =>
+  createExport: (/** @type {{ participantIds: string[], format: string, afterDate?: string | null, messageIds?: string[] | null, onlyUnprinted?: boolean, includeAttachments?: boolean, originalFormat?: boolean }} */ body) =>
     request('/api/exports', { method: 'POST', body }),
   attachmentText: (/** @type {string} */ messageId, /** @type {number} */ index) =>
     request(`/api/letters/${encodeURIComponent(messageId)}/attachments/${index}/text`),

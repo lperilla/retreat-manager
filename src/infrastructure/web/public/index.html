@@ -469,7 +469,8 @@
           <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="batch-export-menu">Exportar</button>
           <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="batch-export-menu">
             <li><button type="button" class="dropdown-item" data-export="html">Paquete para imprimir (.html)</button></li>
-            <li><button type="button" class="dropdown-item" data-export="pdf">PDF de adjuntos (.pdf)</button></li>
+            <li><button type="button" class="dropdown-item" data-export="pdf" data-unprinted="1" title="Solo los adjuntos de las cartas que todavía no se han impreso">PDF de adjuntos nuevos (.pdf)</button></li>
+            <li><button type="button" class="dropdown-item" data-export="pdf">PDF de todos los adjuntos (.pdf)</button></li>
             <li><hr class="dropdown-divider"></li>
             <li><button type="button" class="dropdown-item" data-export="txt">Texto (.txt)</button></li>
             <li><button type="button" class="dropdown-item" data-export="json">Datos (.json)</button></li>

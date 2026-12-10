@@ -6,6 +6,7 @@ import { after, before, describe, it } from 'node:test';
 
 import { AssignmentStatus, SignalType, SyncStatus } from '../../src/domain/constants.js';
 import { createParticipant } from '../../src/domain/entities/Participant.js';
+import { markPrinted } from '../../src/domain/entities/PrintStatus.js';
 import { createSyncState } from '../../src/domain/entities/SyncState.js';
 import { FileExportStorage } from '../../src/infrastructure/rendering/FileExportStorage.js';
 import { PARTICIPANTS } from '../helpers/domainFixtures.js';
@@ -252,6 +253,34 @@ describe('ExportBatchLettersUseCase', () => {
 
     const statuses = await container.repositories.printStatusRepository.findAll();
     assert.deepEqual(statuses.map((s) => s.participantId).sort(), ['juan-perez', 'lucia-fernandez']);
+  });
+
+  it('exports only the requested letters when messageIds is given', async () => {
+    const { container } = await seededContainer({ overrides: { exportStorage: new FileExportStorage({ exportDir }) } });
+    const result = await container.useCases.exportBatchLetters.execute({
+      participantIds: ['juan-perez'],
+      format: 'json',
+      messageIds: ['u3'],
+    });
+
+    assert.equal(result.letterCount, 1);
+    const document = JSON.parse(await readFile(result.filePath, 'utf8'));
+    assert.deepEqual(document.participants[0].letters.map((l) => l.messageId), ['u3']);
+  });
+
+  it('exports only the letters not printed yet of each participant when onlyUnprinted is set', async () => {
+    const { container } = await seededContainer({ overrides: { exportStorage: new FileExportStorage({ exportDir }) } });
+    await container.repositories.printStatusRepository.saveMany([markPrinted('juan-perez', new Date('2026-11-21T10:00:00Z'), ['u1', 'u3'])]);
+    const result = await container.useCases.exportBatchLetters.execute({
+      participantIds: ['juan-perez', 'lucia-fernandez'],
+      format: 'json',
+      onlyUnprinted: true,
+    });
+
+    const document = JSON.parse(await readFile(result.filePath, 'utf8'));
+    const lettersOf = (id) => document.participants.find((p) => p.id === id).letters.map((l) => l.messageId);
+    assert.deepEqual(lettersOf('juan-perez'), ['u2']);
+    assert.equal(lettersOf('lucia-fernandez').length, 1, 'a participant without printed letters keeps all of them');
   });
 
   it('rejects formats without a renderer and empty selections', async () => {

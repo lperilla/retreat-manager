@@ -145,11 +145,23 @@ export async function loadParticipant(participantId) {
       ),
       h('hr', { class: 'dropdown-divider' }),
       h('h6', { class: 'dropdown-header px-0', text: 'Exportar' }),
+      // With new letters pending, the PDF holds only their attachments (like "Imprimir nuevas").
+      offerNew
+        ? h('button', {
+            type: 'button',
+            class: 'dropdown-item px-0',
+            text: `PDF de adjuntos nuevos (${unprintedIds.length} cartas)`,
+            onClick: () => {
+              closeMenu();
+              void exportLetters([participant.id], 'pdf', afterDate, unprintedIds);
+            },
+          })
+        : null,
       ['html', 'txt', 'json', 'pdf'].map((format) =>
         h('button', {
           type: 'button',
           class: 'dropdown-item px-0',
-          text: format === 'pdf' ? 'PDF de adjuntos (.pdf)' : `Archivo .${format}`,
+          text: format === 'pdf' ? (offerNew ? 'PDF de todos los adjuntos (.pdf)' : 'PDF de adjuntos (.pdf)') : `Archivo .${format}`,
           onClick: () => {
             closeMenu();
             void exportLetters([participant.id], /** @type {any} */ (format), afterDate);
