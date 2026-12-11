@@ -27,6 +27,25 @@ describe('withRetry', () => {
     assert.deepEqual(delays, [100, 3000]);
   });
 
+  it('reports the reason Google gave for a retried 403', async () => {
+    const infos = [];
+    const forbidden = Object.assign(httpError(403), {
+      response: { status: 403, data: { error: { message: 'Quota exceeded', errors: [{ reason: 'rateLimitExceeded' }] } } },
+    });
+    let attempts = 0;
+    await withRetry(
+      async () => {
+        attempts += 1;
+        if (attempts === 1) throw forbidden;
+        return 'ok';
+      },
+      { sleep: async () => {}, onRetry: (info) => infos.push(info) },
+    );
+    assert.equal(infos[0].status, 403);
+    assert.equal(infos[0].reason, 'rateLimitExceeded');
+    assert.equal(infos[0].detail, 'Quota exceeded');
+  });
+
   it('gives up after the configured retries and never retries 400/401/404', async () => {
     let attempts = 0;
     await assert.rejects(

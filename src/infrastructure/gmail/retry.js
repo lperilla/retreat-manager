@@ -32,6 +32,19 @@ export function isRetryable(error) {
 }
 
 /**
+ * Reason code and message Google gave for a failed call (no personal data), for diagnostics.
+ * @param {unknown} error
+ * @returns {{ reason: string | null, detail: string | null }}
+ */
+export function describeGoogleFailure(error) {
+  const e = /** @type {any} */ (error);
+  const reasons = e?.response?.data?.error?.errors ?? e?.errors ?? [];
+  const reason = Array.isArray(reasons) ? (reasons.find((r) => typeof r?.reason === 'string')?.reason ?? null) : null;
+  const detail = e?.response?.data?.error?.message ?? e?.message;
+  return { reason, detail: typeof detail === 'string' ? detail.slice(0, 300) : null };
+}
+
+/**
  * Per-minute quota errors ("Quota exceeded ... Units per minute per user"): waiting less than
  * the quota window is pointless.
  * @param {unknown} error
@@ -71,7 +84,7 @@ function retryAfterMs(error, now) {
  * @property {(ms: number) => Promise<unknown>} [sleep]
  * @property {() => number} [random] 0..1, used for jitter.
  * @property {() => number} [now]
- * @property {(info: { attempt: number, delayMs: number, status: number | null }) => void} [onRetry]
+ * @property {(info: { attempt: number, delayMs: number, status: number | null, reason: string | null, detail: string | null }) => void} [onRetry]
  */
 
 /**
@@ -104,7 +117,7 @@ export async function withRetry(operation, options = {}) {
       const hinted = retryAfterMs(error, now);
       let delayMs = Math.min(maxDelayMs, hinted ?? Math.round(exponential / 2 + random() * (exponential / 2)));
       if (quota && hinted === null) delayMs = Math.max(delayMs, quotaDelayMs);
-      onRetry?.({ attempt: attempt + 1, delayMs, status: httpStatusOf(error) });
+      onRetry?.({ attempt: attempt + 1, delayMs, status: httpStatusOf(error), ...describeGoogleFailure(error) });
       await sleep(delayMs);
     }
   }

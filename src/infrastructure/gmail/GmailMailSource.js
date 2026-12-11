@@ -84,7 +84,7 @@ export class GmailMailSource {
     this.#logger = logger.child({ component: 'gmail' });
     this.#retry = {
       ...retry,
-      onRetry: (/** @type {{ attempt: number, delayMs: number, status: number | null }} */ info) =>
+      onRetry: (/** @type {{ attempt: number, delayMs: number, status: number | null, reason: string | null, detail: string | null }} */ info) =>
         {
           // Every worker pauses while one of them waits out a quota error.
           if (info.status === 403 || info.status === 429) this.#nextSlot = Math.max(this.#nextSlot, Date.now() + info.delayMs);
