@@ -15,7 +15,9 @@ const EDITABLE_FIELDS = Object.freeze([
 ]);
 
 export const PARTICIPANT_FILTERS = Object.freeze(['all', 'active', 'withdrawn', 'incomplete', 'dietary', 'accessibility', 'snores', 'confirmed', 'unconfirmed', 'noRoom', 'noTable']);
-export const PARTICIPANT_SORTS = Object.freeze(['name', 'attendance', 'age', 'room', 'table', 'letters']);
+export const PARTICIPANT_SORTS = Object.freeze(['name', 'attendance', 'age', 'room', 'table', 'letters', 'accessibility']);
+/** Most chained sort criteria one request may carry. */
+export const MAX_SORT_CRITERIA = 6;
 
 /** Human description of each filter (export "Información" sheet). */
 export const FILTER_LABELS = Object.freeze({
@@ -31,7 +33,7 @@ export const FILTER_LABELS = Object.freeze({
   noRoom: 'Sin habitación',
   noTable: 'Sin mesa',
 });
-export const SORT_LABELS = Object.freeze({ name: 'Nombre', attendance: 'Asistencia', age: 'Edad', room: 'Habitación', table: 'Mesa', letters: 'Cartas' });
+export const SORT_LABELS = Object.freeze({ name: 'Nombre', attendance: 'Asistencia', age: 'Edad', room: 'Habitación', table: 'Mesa', letters: 'Cartas', accessibility: 'Accesibilidad' });
 
 /**
  * @param {string} value
@@ -101,18 +103,36 @@ export class ParticipantsUseCase {
   }
 
   /**
-   * @typedef {{ q?: string, filter?: string, tableId?: string, sort?: string, dir?: string }} ListQuery
+   * @typedef {{ sort: string, dir?: string }} SortCriterion
+   * @typedef {{ q?: string, filter?: string, tableId?: string, sort?: string, dir?: string, order?: SortCriterion[] }} ListQuery
    *   tableId: a table id, "none" (without table) or empty (all); dir: "asc" | "desc".
+   *   order: chained criteria (the first one weighs most); when present it replaces sort/dir.
    */
+
+  /**
+   * The criteria a query asks for: `order` when given, else the single `sort`/`dir`.
+   * @param {ListQuery} input
+   * @returns {{ sort: string, dir: string }[]}
+   */
+  static #criteria({ sort = 'name', dir = 'asc', order } = {}) {
+    const requested = Array.isArray(order) && order.length > 0 ? order : [{ sort, dir }];
+    if (requested.length > MAX_SORT_CRITERIA) throw new AppError('VALIDATION_ERROR', 400, undefined, { field: 'order' });
+    const criteria = requested.map((c) => ({ sort: c?.sort, dir: c?.dir ?? 'asc' }));
+    for (const c of criteria) {
+      if (!PARTICIPANT_SORTS.includes(/** @type {string} */ (c.sort))) throw new AppError('VALIDATION_ERROR', 400, undefined, { field: 'sort' });
+      if (c.dir !== 'asc' && c.dir !== 'desc') throw new AppError('VALIDATION_ERROR', 400, undefined, { field: 'dir' });
+    }
+    // A repeated criterion changes nothing: the first one wins.
+    return /** @type {{ sort: string, dir: string }[]} */ (criteria.filter((c, i) => criteria.findIndex((o) => o.sort === c.sort) === i));
+  }
 
   /**
    * Search, filter (also by table) and sort the participants of the active retreat.
    * @param {ListQuery} [input]
    */
-  async #query({ q = '', filter = 'all', tableId = '', sort = 'name', dir = 'asc' } = {}) {
+  async #query({ q = '', filter = 'all', tableId = '', sort = 'name', dir = 'asc', order } = {}) {
     if (!PARTICIPANT_FILTERS.includes(filter)) throw new AppError('VALIDATION_ERROR', 400, undefined, { field: 'filter' });
-    if (!PARTICIPANT_SORTS.includes(sort)) throw new AppError('VALIDATION_ERROR', 400, undefined, { field: 'sort' });
-    if (dir !== 'asc' && dir !== 'desc') throw new AppError('VALIDATION_ERROR', 400, undefined, { field: 'dir' });
+    const criteria = ParticipantsUseCase.#criteria({ sort, dir, order });
     const retreat = await this.#activeRetreat();
     const [records, counts, places] = await Promise.all([
       this.#records.findByRetreat(retreat.id),
@@ -163,12 +183,16 @@ export class ParticipantsUseCase {
       room: (a, b) => text(a.room?.name, b.room?.name),
       table: (a, b) => text(a.table?.name, b.table?.name),
       letters: (a, b) => a.letterCount - b.letterCount,
+      // Ascending = those with accessibility needs first, the ones with more needs before.
+      accessibility: (a, b) => b.accessibilityCount - a.accessibilityCount,
     };
-    const sign = dir === 'desc' ? -1 : 1;
     matches.sort((a, b) => {
-      const result = comparators[sort](a, b);
-      if (!Number.isFinite(result)) return result > 0 ? 1 : -1; // empty values last in both directions
-      return sign * result || byName(a, b);
+      for (const { sort: key, dir: direction } of criteria) {
+        const result = comparators[key](a, b);
+        if (!Number.isFinite(result)) return result > 0 ? 1 : -1; // empty values last in both directions
+        if (result !== 0) return (direction === 'desc' ? -1 : 1) * result;
+      }
+      return byName(a, b);
     });
     return {
       retreat,
@@ -210,7 +234,9 @@ export class ParticipantsUseCase {
         q: typeof input.q === 'string' ? input.q.trim() : '',
         filter: FILTER_LABELS[/** @type {keyof typeof FILTER_LABELS} */ (input.filter ?? 'all')] ?? 'Todos',
         table: input.tableId === 'none' ? 'Sin mesa' : input.tableId ? matches[0]?.table?.name ?? input.tableId : 'Todas',
-        sort: `${SORT_LABELS[/** @type {keyof typeof SORT_LABELS} */ (input.sort ?? 'name')] ?? 'Nombre'} (${input.dir === 'desc' ? 'descendente' : 'ascendente'})`,
+        sort: ParticipantsUseCase.#criteria(input)
+          .map((c) => `${SORT_LABELS[/** @type {keyof typeof SORT_LABELS} */ (c.sort)]} (${c.dir === 'desc' ? 'descendente' : 'ascendente'})`)
+          .join(', luego '),
       },
       rows: matches.map((view) => {
         const record = /** @type {import('../domain/ParticipantRecord.js').ParticipantRecord} */ (byId.get(view.id));

@@ -58,18 +58,85 @@ const PEOPLE_COLUMNS = Object.freeze([
   ['Habitación', '', 'room'],
   ['Mesa', '', 'table'],
   ['Alimentación', COL_LG, null],
-  ['Accesibilidad', COL_LG, null],
+  ['Accesibilidad', COL_LG, 'accessibility'],
   ['Cartas', '', 'letters'],
 ]);
 
 /** List state kept while navigating. */
-const listState = { q: '', filter: 'all', tableId: '', sort: 'name', dir: 'asc' };
+const listState = { q: '', filter: 'all', tableId: '', /** @type {{ sort: string, dir: 'asc' | 'desc' }[]} */ order: [{ sort: 'name', dir: 'asc' }] };
+
+/** Most chained criteria the server accepts. */
+const MAX_SORT_CRITERIA = 6;
+
+/** Parameters of the current view; the order travels as "accessibility:desc,age:asc". */
+function listParams() {
+  return {
+    q: listState.q,
+    filter: listState.filter,
+    tableId: listState.tableId,
+    order: listState.order.map((c) => `${c.sort}:${c.dir}`).join(','),
+  };
+}
 
 /** Query string of the current view (list and Excel export use the same one). */
 function listQuery() {
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(listState)) if (value) params.set(key, value);
+  for (const [key, value] of Object.entries(listParams())) if (value) params.set(key, value);
   return params.toString();
+}
+
+/** Label of a sort key (from the column headers). */
+const sortLabel = (/** @type {string} */ key) => PEOPLE_COLUMNS.find((c) => c[2] === key)?.[0] ?? key;
+
+/** Chained sort criteria: toggle direction, remove, add. Re-rendered on every change. */
+function sortPanel() {
+  const used = new Set(listState.order.map((c) => c.sort));
+  const available = PEOPLE_COLUMNS.filter((c) => c[2] && !used.has(c[2]));
+  const change = () => {
+    replaceChildren($('#people-sort'), sortPanel());
+    void refreshList();
+  };
+  const select = /** @type {HTMLSelectElement} */ (
+    h('select', { class: 'form-select form-select-sm w-auto', 'aria-label': 'Añadir criterio de orden' }, h('option', { value: '', text: 'Añadir criterio…' }), available.map(([label, , key]) => h('option', { value: key, text: label })))
+  );
+  select.addEventListener('change', () => {
+    if (!select.value) return;
+    listState.order = [...listState.order, { sort: select.value, dir: 'asc' }];
+    change();
+  });
+  return [
+    h('span', { class: 'small text-body-secondary', text: 'Ordenar por:' }),
+    listState.order.map((c, i) =>
+      h(
+        'span',
+        { class: 'btn-group btn-group-sm', role: 'group' },
+        h('button', {
+          type: 'button',
+          class: 'btn btn-outline-secondary',
+          title: 'Cambiar entre ascendente y descendente',
+          text: `${i + 1}. ${sortLabel(c.sort)} ${c.dir === 'asc' ? '▲' : '▼'}`,
+          onClick: () => {
+            listState.order = listState.order.map((o, j) => (j === i ? { ...o, dir: o.dir === 'asc' ? 'desc' : 'asc' } : o));
+            change();
+          },
+        }),
+        listState.order.length > 1
+          ? h('button', {
+              type: 'button',
+              class: 'btn btn-outline-secondary',
+              'aria-label': `Quitar el orden por ${sortLabel(c.sort).toLowerCase()}`,
+              title: 'Quitar este criterio',
+              text: '×',
+              onClick: () => {
+                listState.order = listState.order.filter((_, j) => j !== i);
+                change();
+              },
+            })
+          : null,
+      ),
+    ),
+    listState.order.length < MAX_SORT_CRITERIA && available.length > 0 ? select : null,
+  ];
 }
 /** @type {any} */
 let catalogs = null;
@@ -200,6 +267,7 @@ async function renderList() {
           h('div', { class: 'col-md-4' }, h('label', { class: 'form-label small mb-1', for: 'people-table', text: 'Mesa' }), tableFilter),
         ),
         chips,
+        h('div', { id: 'people-sort', class: 'd-flex flex-wrap align-items-center gap-2' }, sortPanel()),
       ),
     ),
     h('div', { id: 'people-list' }, peopleTable(data)),
@@ -208,7 +276,7 @@ async function renderList() {
 
 /** Participants of the current view: the server searches, filters (also by table) and sorts. */
 async function fetchList() {
-  return api.participants(listState);
+  return api.participants(listParams());
 }
 
 async function refreshList() {
@@ -246,10 +314,12 @@ function peopleTable(data) {
             {},
             PEOPLE_COLUMNS.map(([label, cls, key]) => {
               if (!key) return h('th', { scope: 'col', class: cls, text: label });
-              const active = listState.sort === key;
+              const position = listState.order.findIndex((c) => c.sort === key);
+              const active = position === 0;
+              const dir = listState.order[position]?.dir;
               return h(
                 'th',
-                { scope: 'col', class: cls, 'aria-sort': active ? (listState.dir === 'asc' ? 'ascending' : 'descending') : 'none' },
+                { scope: 'col', class: cls, 'aria-sort': active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none' },
                 h(
                   'button',
                   {
@@ -257,13 +327,14 @@ function peopleTable(data) {
                     class: `sort-button${active ? ' is-active' : ''}`,
                     title: `Ordenar por ${label.toLowerCase()}`,
                     onClick: () => {
-                      listState.dir = active && listState.dir === 'asc' ? 'desc' : 'asc';
-                      listState.sort = key;
+                      // A header click orders by that column alone; the chain is built in "Ordenar por".
+                      listState.order = [{ sort: key, dir: active && dir === 'asc' ? 'desc' : 'asc' }];
+                      replaceChildren($('#people-sort'), sortPanel());
                       void refreshList();
                     },
                   },
                   label,
-                  h('span', { class: 'sort-icon', 'aria-hidden': 'true', text: active ? (listState.dir === 'asc' ? '▲' : '▼') : '↕' }),
+                  h('span', { class: 'sort-icon', 'aria-hidden': 'true', text: active ? (dir === 'asc' ? '▲' : '▼') : position > 0 ? String(position + 1) : '↕' }),
                 ),
               );
             }),

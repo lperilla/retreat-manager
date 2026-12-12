@@ -25,7 +25,8 @@ function queryString(value) {
  *   PUT    /retreat                     { name, startDate, endDate }
  *   POST   /retreat/close               { confirmName }  close now and delete its data
  *   GET    /catalogs                    allergens, intolerances, diets, accessibility needs
- *   GET    /participants?q=&filter=&tableId=&sort=&dir=   list (tableId: id or "none"; dir: asc | desc)
+ *   GET    /participants?q=&filter=&tableId=&sort=&dir=&order=   list (tableId: id or "none"; dir: asc | desc;
+ *                                                         order: chained criteria "accessibility:desc,age:asc", replaces sort/dir)
  *   GET    /participants/export.xlsx?…same query…        Excel file of the current view (not stored)
  *   GET    /participants/cards.pdf?ids=a,b&size=A4|LETTER&flip=long|short&allergies=0|1&download=1   CR80 cards (duplex PDF, not stored)
  *   POST   /participants                full registration, or { quick: true, ... } from the letters screen
@@ -65,12 +66,20 @@ export function createParticipantsRouter({ runtime }) {
     res.json(catalogsView());
   });
 
+  /** "accessibility:desc,age" → [{ sort, dir }] (dir defaults to asc; validated by the use case). */
+  const parseOrder = (/** @type {string | undefined} */ value) =>
+    (value ?? '').split(',').map((part) => part.trim()).filter(Boolean).map((part) => {
+      const [sort, dir] = part.split(':');
+      return { sort, dir: dir || 'asc' };
+    });
+
   const listQuery = (/** @type {import('express').Request} */ req) => ({
     q: queryString(req.query.q) ?? '',
     filter: queryString(req.query.filter) || 'all',
     tableId: queryString(req.query.tableId) ?? '',
     sort: queryString(req.query.sort) || 'name',
     dir: queryString(req.query.dir) || 'asc',
+    order: parseOrder(queryString(req.query.order)),
   });
 
   router.get('/participants', async (req, res) => {

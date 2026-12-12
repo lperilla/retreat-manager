@@ -50,6 +50,26 @@ describe('participants list: table filter and sorting', () => {
     assert.deepEqual((await ids({ sort: 'letters', dir: 'desc' }))[0], 'juan-perez');
     await assert.rejects(container.useCases.participants.list({ sort: 'phone' }), { code: 'VALIDATION_ERROR' });
   });
+
+  it('chains several criteria, each with its own direction, and keeps sort/dir working', async () => {
+    const { container } = await setup();
+    const { participants } = container.useCases;
+    await participants.create({ givenNames: 'Berta', firstSurname: 'Sanz', age: 25, ...COMPLETE, accessibilityNeeds: [{ code: 'wheelchair' }] });
+    await participants.create({ givenNames: 'Carlos', firstSurname: 'Lara', age: 70, ...COMPLETE, accessibilityNeeds: [{ code: 'wheelchair' }] });
+    const ids = async (/** @type {any} */ q) => (await participants.list(q)).participants.map((p) => p.id);
+
+    // Accessibility first, then older first; those without needs follow by age (empty ages last).
+    const chained = await ids({ order: [{ sort: 'accessibility', dir: 'asc' }, { sort: 'age', dir: 'desc' }] });
+    assert.deepEqual(chained.slice(0, 4), ['carlos-lara', 'berta-sanz', 'ana-ruiz', 'eva-gil']);
+    assert.deepEqual((await ids({ order: [{ sort: 'accessibility', dir: 'asc' }, { sort: 'age', dir: 'asc' }] })).slice(0, 2), ['berta-sanz', 'carlos-lara']);
+    // Without order, sort/dir behave as before.
+    assert.deepEqual(await ids({ sort: 'age', dir: 'desc' }), await ids({ order: [{ sort: 'age', dir: 'desc' }] }));
+    await assert.rejects(participants.list({ order: [{ sort: 'phone' }] }), { code: 'VALIDATION_ERROR' });
+    await assert.rejects(participants.list({ order: [{ sort: 'age', dir: 'up' }] }), { code: 'VALIDATION_ERROR' });
+    const exported = await participants.exportData({ order: [{ sort: 'accessibility' }, { sort: 'age', dir: 'desc' }] });
+    assert.equal(exported.criteria.sort, 'Accesibilidad (ascendente), luego Edad (descendente)');
+    assert.deepEqual(exported.rows.slice(0, 2).map((r) => r.view.id), ['carlos-lara', 'berta-sanz']);
+  });
 });
 
 describe('Excel export', () => {
