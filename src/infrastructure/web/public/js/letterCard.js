@@ -180,7 +180,7 @@ export function setLettersOpen(root, open) {
  */
 export function letterToggleAllButtons(getRoot) {
   const button = /** @type {HTMLButtonElement} */ (
-    h('button', { type: 'button', class: 'btn btn-sm btn-link text-decoration-none px-0 no-print', text: 'Abrir todas' })
+    h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary no-print', 'data-icon': 'list', text: 'Abrir todas' })
   );
   button.addEventListener('click', () => {
     const root = getRoot();

@@ -60,8 +60,8 @@ const PEOPLE_COLUMNS = Object.freeze([
   ['Mesa', '', 'table'],
   ['Alimentación', COL_LG, null],
   ['Accesibilidad', COL_LG, 'accessibility'],
-  ['Digitales', '', null],
-  ['Manuscritas', '', null],
+  ['Del buzón', '', null],
+  ['Externas', '', null],
   ['Total', '', 'letters'],
 ]);
 
@@ -252,9 +252,9 @@ async function renderList() {
       h(
         'div',
         { class: 'd-flex flex-wrap gap-2' },
-        h('a', { class: 'btn btn-outline-secondary', id: 'people-export', href: `/api/participants/export.xlsx?${listQuery()}`, download: '', title: 'Descarga en Excel los participantes que se ven ahora (búsqueda, filtro, mesa y orden)', text: 'Exportar a Excel' }),
-        h('button', { type: 'button', class: 'btn btn-outline-secondary', id: 'people-cards', title: 'Genera tarjetas identificativas (CR80) en PDF para imprimir a doble cara', text: 'Tarjetas', onClick: () => void openCardsDialog() }),
-        h('a', { class: 'btn btn-primary', href: '#/participantes/nuevo', text: '+ Nuevo participante' }),
+        h('a', { class: 'btn btn-outline-secondary', 'data-icon': 'download', id: 'people-export', href: `/api/participants/export.xlsx?${listQuery()}`, download: '', title: 'Descarga en Excel los participantes que se ven ahora (búsqueda, filtro, mesa y orden)', text: 'Exportar a Excel' }),
+        h('button', { type: 'button', class: 'btn btn-outline-secondary', 'data-icon': 'id', id: 'people-cards', title: 'Genera tarjetas identificativas (CR80) en PDF para imprimir a doble cara', text: 'Tarjetas', onClick: () => void openCardsDialog() }),
+        h('a', { class: 'btn btn-primary', 'data-icon': 'user-plus', href: '#/participantes/nuevo', text: 'Nuevo participante' }),
       ),
     ),
     h(
@@ -373,7 +373,7 @@ function peopleTable(data) {
               ),
               h('td', { class: COL_LG }, p.accessibilityCount > 0 ? h('span', { class: 'badge text-bg-info', text: String(p.accessibilityCount) }) : '—'),
               h('td', {}, h('a', { href: `#/participante/${encodeURIComponent(p.id)}`, text: String(p.letterCount), title: `Ver ${lettersLabel(p.letterCount)}` })),
-              h('td', { text: String(p.handwrittenCount) }),
+              h('td', { text: String(p.externalCount) }),
               h('td', { class: 'fw-semibold', text: String(p.totalLetters) }),
             ),
           ),
@@ -498,9 +498,9 @@ function retreatPanel(retreat) {
       { class: 'col-12 d-flex flex-wrap align-items-center gap-3' },
       logoPreview,
       h('div', {}, h('label', { class: 'form-label small mb-1', for: 'retreat-logo', text: 'Logo o imagen' }), logoInput),
-      h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Quitar logo', onClick: () => setLogo(null) }),
+      h('button', { type: 'button', class: 'btn btn-sm btn-outline-danger', 'data-icon': 'trash', text: 'Quitar logo', onClick: () => setLogo(null) }),
     ),
-    h('div', { class: 'col-12 d-grid d-md-block' }, h('button', { type: 'submit', class: 'btn btn-sm btn-primary', text: 'Guardar' })),
+    h('div', { class: 'col-12 d-grid d-md-block' }, h('button', { type: 'submit', class: 'btn btn-sm btn-primary', 'data-icon': 'save', text: 'Guardar' })),
   );
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -529,7 +529,7 @@ function retreatPanel(retreat) {
     { class: 'retreat-danger mt-3 p-3 border border-danger-subtle rounded', hidden: true, novalidate: true },
     h('p', { class: 'small mb-2' }, h('strong', { text: 'Cerrar el retiro ahora y borrar todos sus datos. ' }), 'Se eliminan de forma definitiva los participantes (con alergias, necesidades y contactos de emergencia), las cartas, las asignaciones, el estado de impresión, la caché de adjuntos y los archivos exportados. Los correos de Gmail no se tocan: bórralos allí.'),
     h('label', { class: 'form-label small', for: 'retreat-confirm', text: `Para confirmar, escribe el nombre del retiro: ${retreat.name}` }),
-    h('div', { class: 'd-flex gap-2' }, confirmInput, h('button', { type: 'submit', class: 'btn btn-sm btn-danger text-nowrap', text: 'Cerrar y borrar' })),
+    h('div', { class: 'd-flex gap-2' }, confirmInput, h('button', { type: 'submit', class: 'btn btn-sm btn-danger text-nowrap', 'data-icon': 'trash', text: 'Cerrar y borrar' })),
   );
   closeForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -558,7 +558,7 @@ function retreatPanel(retreat) {
         h(
           'div',
           { class: 'd-flex gap-2 align-items-start' },
-          h('button', { type: 'button', class: 'btn btn-sm btn-outline-danger', text: 'Cerrar retiro…', onClick: () => (closeForm.hidden = !closeForm.hidden) }),
+          h('button', { type: 'button', class: 'btn btn-sm btn-outline-danger', 'data-icon': 'lock', text: 'Cerrar retiro…', onClick: () => (closeForm.hidden = !closeForm.hidden) }),
         ),
       ),
       form,
@@ -587,6 +587,7 @@ async function renderDetail(p) {
       : h('button', {
           type: 'button',
           class: `btn ${p.attendanceConfirmed ? 'btn-success' : 'btn-outline-secondary'}`,
+          'data-icon': 'check',
           'aria-pressed': p.attendanceConfirmed ? 'true' : 'false',
           text: p.attendanceConfirmed ? 'Asistencia confirmada' : 'Confirmar asistencia',
           title: p.attendanceConfirmed ? 'Pulsa para quitar la confirmación' : 'Marcar que asistirá al retiro',
@@ -601,15 +602,16 @@ async function renderDetail(p) {
               }
             }),
         }),
-    h('a', { class: 'btn btn-primary', href: `#/participantes/${encodeURIComponent(p.id)}/editar`, text: 'Editar' }),
-    p.status === 'active' ? h('button', { type: 'button', class: 'btn btn-outline-secondary', text: 'Tarjeta', onClick: () => void openCardsDialog({ ids: [p.id] }) }) : null,
-    h('a', { class: 'btn btn-outline-primary', href: `#/participante/${encodeURIComponent(p.id)}`, text: `Ver cartas (${p.letterCount})` }),
+    h('a', { class: 'btn btn-primary', 'data-icon': 'pencil', href: `#/participantes/${encodeURIComponent(p.id)}/editar`, text: 'Editar' }),
+    p.status === 'active' ? h('button', { type: 'button', class: 'btn btn-outline-secondary', 'data-icon': 'id', text: 'Tarjeta', onClick: () => void openCardsDialog({ ids: [p.id] }) }) : null,
+    h('a', { class: 'btn btn-outline-primary', 'data-icon': 'mail', href: `#/participante/${encodeURIComponent(p.id)}`, text: `Ver cartas (${p.letterCount})` }),
     p.status === 'withdrawn'
-      ? h('button', { type: 'button', class: 'btn btn-outline-success', text: 'Reactivar', onClick: (/** @type {Event} */ e) => void statusChange(e, p, 'reactivate') })
-      : h('button', { type: 'button', class: 'btn btn-outline-secondary', text: 'Dar de baja…', onClick: (/** @type {Event} */ e) => void statusChange(e, p, 'withdraw') }),
+      ? h('button', { type: 'button', class: 'btn btn-outline-success', 'data-icon': 'user-check', text: 'Reactivar', onClick: (/** @type {Event} */ e) => void statusChange(e, p, 'reactivate') })
+      : h('button', { type: 'button', class: 'btn btn-outline-secondary', 'data-icon': 'user-x', text: 'Dar de baja…', onClick: (/** @type {Event} */ e) => void statusChange(e, p, 'withdraw') }),
     h('button', {
       type: 'button',
       class: 'btn btn-outline-danger',
+      'data-icon': 'trash',
       text: 'Eliminar…',
       disabled: p.letterCount > 0,
       title: p.letterCount > 0 ? 'Tiene cartas asignadas: dale de baja en su lugar' : 'Eliminar el participante',
@@ -705,8 +707,8 @@ async function renderDetail(p) {
       section(
         'Cartas',
         dl([
-          ['Digitales', p.letterCount],
-          ['Manuscritas (se registran en «Cartas»)', p.handwrittenCount],
+          ['Del buzón', p.letterCount],
+          ['Externas (se registran en «Cartas»)', p.externalCount],
           ['Total', p.totalLetters],
         ]),
       ),
@@ -963,8 +965,9 @@ function renderForm(p) {
         secondContact,
         h('button', {
           type: 'button',
-          class: 'btn btn-link btn-sm px-0 mt-1',
-          text: '+ Añadir otra persona de contacto',
+          class: 'btn btn-outline-secondary btn-sm mt-1',
+          'data-icon': 'user-plus',
+          text: 'Añadir otra persona de contacto',
           hidden: !secondContact.hidden,
           onClick: (/** @type {Event} */ e) => {
             secondContact.hidden = false;
@@ -997,8 +1000,8 @@ function renderForm(p) {
     h(
       'div',
       { class: 'd-flex gap-2 justify-content-end form-actions' },
-      h('a', { class: 'btn btn-outline-secondary', href: editing ? `#/participantes/${encodeURIComponent(p.id)}` : '#/participantes', text: 'Cancelar' }),
-      h('button', { type: 'submit', class: 'btn btn-primary', text: editing ? 'Guardar cambios' : 'Registrar participante' }),
+      h('a', { class: 'btn btn-outline-secondary btn-cancel', 'data-icon': 'x', href: editing ? `#/participantes/${encodeURIComponent(p.id)}` : '#/participantes', text: 'Cancelar' }),
+      h('button', { type: 'submit', class: 'btn btn-primary', 'data-icon': 'save', text: editing ? 'Guardar cambios' : 'Registrar participante' }),
     ),
   );
 

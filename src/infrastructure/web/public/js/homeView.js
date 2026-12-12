@@ -77,15 +77,13 @@ async function loadChart() {
 /**
  * "12 de participantes activos · 3 de dados de baja": the letters of withdrawn participants are
  * part of the total but not of the retreat, so staff do not mistake them for pending work.
- * Handwritten letters (registered by staff) are listed apart, with the grand total.
- * @param {{ totalLetters: number, lettersOfActive: number, lettersOfWithdrawn: number, handwrittenLetters: number, grandTotalLetters: number }} kpis
+ * @param {{ totalLetters: number, lettersOfActive: number, lettersOfWithdrawn: number, externalLetters: number, grandTotalLetters: number }} kpis
  */
 function totalBreakdown(kpis) {
   const parts = [`${kpis.lettersOfActive} de participantes activos`];
   if (kpis.lettersOfWithdrawn > 0) parts.push(`${kpis.lettersOfWithdrawn} de dados de baja`);
   const unknown = kpis.totalLetters - kpis.lettersOfActive - kpis.lettersOfWithdrawn;
   if (unknown > 0) parts.push(`${unknown} sin destinatario`);
-  if (kpis.handwrittenLetters > 0) parts.push(`${plural(kpis.handwrittenLetters, 'manuscrita', 'manuscritas')} · ${kpis.grandTotalLetters} en total`);
   return parts.join(' · ');
 }
 
@@ -95,6 +93,9 @@ export async function loadHome() {
   $('#home-pending-count').textContent = String(overview.kpis.reviewQueueSize);
   $('#home-total-count').textContent = String(overview.kpis.totalLetters);
   $('#home-total-breakdown').textContent = totalBreakdown(overview.kpis);
+  $('#home-active-count').textContent = String(overview.kpis.lettersOfActive);
+  $('#home-external-count').textContent = String(overview.kpis.externalLetters);
+  $('#home-grand-count').textContent = String(overview.kpis.grandTotalLetters);
   $('#nav-review-count').textContent = String(overview.kpis.reviewQueueSize);
   $('#tab-review-count').textContent = String(overview.kpis.reviewQueueSize);
   renderNovelties(fresh);

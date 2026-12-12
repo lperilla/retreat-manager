@@ -267,7 +267,7 @@ function newPlaceForm(kind) {
               h('div', { class: 'form-check' }, ground, h('label', { class: 'form-check-label', for: id('ground'), text: 'Sin escaleras' })),
             )
           : null,
-        h('div', { class: 'col-md-2 d-grid' }, h('button', { type: 'submit', class: 'btn btn-sm btn-primary', text: 'Crear' })),
+        h('div', { class: 'col-md-2 d-grid' }, h('button', { type: 'submit', class: 'btn btn-sm btn-primary', 'data-icon': 'plus', text: 'Crear' })),
       ),
       leadersBlock,
       h('div', { class: 'form-check mt-2' }, several, h('label', { class: 'form-check-label small', for: id('several'), text: 'Crear varias numeradas' })),
@@ -349,7 +349,7 @@ function placeCard(kind, place, without) {
       without.map((/** @type {any} */ p) => h('option', { value: p.id, text: p.displayName })),
     )
   );
-  const addButton = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-sm btn-outline-primary', text: 'Añadir', disabled: full || without.length === 0 }));
+  const addButton = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-sm btn-outline-primary', 'data-icon': 'plus', text: 'Añadir', disabled: full || without.length === 0 }));
   addButton.addEventListener('click', () => {
     if (select.value) void assign(select.value, place.id, addButton);
   });
@@ -388,7 +388,7 @@ function placeCard(kind, place, without) {
             'ul',
             { class: 'list-unstyled mb-0 occupants' },
             place.occupants.map((/** @type {any} */ o) => {
-              const remove = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-sm btn-link text-danger p-0', text: 'Quitar', 'aria-label': `Quitar a ${o.displayName} de ${place.name}` }));
+              const remove = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-sm btn-outline-danger py-0', 'data-icon': 'x', text: 'Quitar', 'aria-label': `Quitar a ${o.displayName} de ${place.name}` }));
               remove.addEventListener('click', () => void assign(o.id, null, remove));
               return h(
                 'li',
@@ -430,10 +430,11 @@ function placeCard(kind, place, without) {
       h(
         'div',
         { class: 'd-flex gap-2 justify-content-end' },
-        h('button', { type: 'button', class: 'btn btn-sm btn-link px-0', text: 'Editar', 'aria-haspopup': 'dialog', onClick: () => openEditModal(kind, place) }),
+        h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', 'data-icon': 'pencil', text: 'Editar', 'aria-haspopup': 'dialog', onClick: () => openEditModal(kind, place) }),
         h('button', {
           type: 'button',
-          class: 'btn btn-sm btn-link text-danger px-0',
+          class: 'btn btn-sm btn-outline-danger',
+          'data-icon': 'trash',
           text: 'Eliminar',
           disabled: place.occupancy > 0,
           title: place.occupancy > 0 ? 'Tiene personas asignadas' : `Eliminar ${place.name}`,

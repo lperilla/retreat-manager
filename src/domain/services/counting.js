@@ -1,7 +1,7 @@
 /**
  * Counting rules:
- * - total letters, participants with >= 1 letter, participants with 0 (handwritten letters count too:
- *   a participant's total is digital + handwritten; `letterCount` stays digital only);
+ * - total letters, participants with >= 1 letter, participants with 0 (external letters count too:
+ *   a participant's total is digital + external; `letterCount` stays digital only);
  * - "most" and "fewest" return ALL tied participants; "fewest" includes 0-letter participants;
  * - soft-deleted letters and automatic replies (confirmed by header) are excluded from every count;
  * - NEEDS_REVIEW / UNASSIGNED letters count for nobody (but are part of the total);
@@ -45,8 +45,8 @@ export function computeParticipantStats(participants, letters) {
       participantId: participant.id,
       displayName: participant.displayName,
       letterCount: 0,
-      handwrittenCount: participant.handwrittenLetters ?? 0,
-      totalCount: participant.handwrittenLetters ?? 0,
+      externalCount: participant.externalLetters ?? 0,
+      totalCount: participant.externalLetters ?? 0,
       newCount: 0,
       warningCount: 0,
     });
@@ -110,7 +110,7 @@ export function summarizeRetreat({ participants, withdrawnParticipantIds = [], l
 
   return createRetreatSummary({
     totalLetters: active.length,
-    handwrittenLetters: perParticipant.reduce((sum, s) => sum + s.handwrittenCount, 0),
+    externalLetters: perParticipant.reduce((sum, s) => sum + s.externalCount, 0),
     fewLetterParticipantIds,
     lettersOfActive,
     lettersOfWithdrawn,

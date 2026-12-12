@@ -139,26 +139,26 @@ describe('sortParticipantStats', () => {
   });
 });
 
-describe('handwritten letters', () => {
-  const withHandwritten = [
-    createParticipant({ id: 'beatriz', displayName: 'Beatriz Gil', handwrittenLetters: 2 }),
-    createParticipant({ id: 'alvaro', displayName: 'Álvaro Ruiz', handwrittenLetters: 1 }),
+describe('external letters', () => {
+  const withExternal = [
+    createParticipant({ id: 'beatriz', displayName: 'Beatriz Gil', externalLetters: 2 }),
+    createParticipant({ id: 'alvaro', displayName: 'Álvaro Ruiz', externalLetters: 1 }),
     createParticipant({ id: 'carlos', displayName: 'Carlos Peña' }),
-    createParticipant({ id: 'diana', displayName: 'Diana Sanz', handwrittenLetters: 5 }),
+    createParticipant({ id: 'diana', displayName: 'Diana Sanz', externalLetters: 5 }),
   ];
 
   it('adds them to the total of each participant without touching the digital count', () => {
-    const summary = summarizeRetreat({ participants: withHandwritten, letters: [to('beatriz'), to('alvaro')] });
+    const summary = summarizeRetreat({ participants: withExternal, letters: [to('beatriz'), to('alvaro')] });
     const byId = (id) => summary.perParticipant.find((s) => s.participantId === id);
-    assert.deepEqual([byId('beatriz').letterCount, byId('beatriz').handwrittenCount, byId('beatriz').totalCount], [1, 2, 3]);
-    assert.deepEqual([byId('diana').letterCount, byId('diana').handwrittenCount, byId('diana').totalCount], [0, 5, 5]);
+    assert.deepEqual([byId('beatriz').letterCount, byId('beatriz').externalCount, byId('beatriz').totalCount], [1, 2, 3]);
+    assert.deepEqual([byId('diana').letterCount, byId('diana').externalCount, byId('diana').totalCount], [0, 5, 5]);
     assert.equal(summary.totalLetters, 2);
-    assert.equal(summary.handwrittenLetters, 8);
+    assert.equal(summary.externalLetters, 8);
   });
 
   it('uses the total for most, fewest, none and few letters', () => {
-    const summary = summarizeRetreat({ participants: withHandwritten, letters: [to('beatriz'), to('alvaro')] });
-    // diana only has handwritten letters: she is the one with most (5) and is not "without letters".
+    const summary = summarizeRetreat({ participants: withExternal, letters: [to('beatriz'), to('alvaro')] });
+    // diana only has external letters: she is the one with most (5) and is not "without letters".
     assert.deepEqual(summary.mostLetters, { count: 5, participantIds: ['diana'] });
     assert.deepEqual(summary.zeroLetterParticipantIds, ['carlos']);
     assert.deepEqual(summary.fewestLetters, { count: 0, participantIds: ['carlos'] });
@@ -167,12 +167,12 @@ describe('handwritten letters', () => {
   });
 
   it('orders the directory by the total', () => {
-    const stats = computeParticipantStats(withHandwritten, [to('alvaro')]);
+    const stats = computeParticipantStats(withExternal, [to('alvaro')]);
     assert.deepEqual(sortParticipantStats(stats, 'count').map((s) => s.participantId), ['diana', 'alvaro', 'beatriz', 'carlos']); // alvaro and beatriz tie at 2: alphabetical
   });
 
   it('rejects a negative or fractional counter', () => {
-    assert.throws(() => createParticipant({ id: 'x', displayName: 'X', handwrittenLetters: -1 }), { code: 'INVALID_PARTICIPANT' });
-    assert.throws(() => createParticipant({ id: 'x', displayName: 'X', handwrittenLetters: 1.5 }), { code: 'INVALID_PARTICIPANT' });
+    assert.throws(() => createParticipant({ id: 'x', displayName: 'X', externalLetters: -1 }), { code: 'INVALID_PARTICIPANT' });
+    assert.throws(() => createParticipant({ id: 'x', displayName: 'X', externalLetters: 1.5 }), { code: 'INVALID_PARTICIPANT' });
   });
 });

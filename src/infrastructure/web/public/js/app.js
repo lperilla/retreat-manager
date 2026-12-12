@@ -2,6 +2,7 @@
  * Dashboard entry point: hash router, boot sequence, shared actions.
  */
 import { api } from './api.js';
+import { initIcons } from './icons.js';
 import { initAssignModal } from './assignModal.js';
 import { initDashboard, loadDashboard } from './dashboardView.js';
 import { initHome, loadHome } from './homeView.js';
@@ -232,6 +233,7 @@ async function boot() {
   initDashboard();
   initHome();
   initSettings();
+  initIcons();
   $('#recompute').addEventListener('click', (event) => void recompute(/** @type {HTMLButtonElement} */ (event.currentTarget)));
   window.addEventListener('hashchange', () => void route());
   on('data-changed', () => void route({ focus: false }));

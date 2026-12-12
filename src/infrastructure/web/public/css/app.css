@@ -226,6 +226,11 @@ main:focus { outline: none; }
 .btn-link:hover { text-decoration: underline; }
 .btn-link.text-danger { color: var(--ui-danger) !important; }
 .btn:focus-visible { box-shadow: 0 0 0 3px var(--bs-focus-ring-color); }
+/* Button types: primary = btn-primary; secondary = btn-outline-secondary (btn-outline-primary for the
+   main action of a card); cancel = btn-outline-secondary btn-cancel; delete = btn-outline-danger / btn-danger.
+   Every button carries an icon (data-icon, see js/icons.js) that follows the text colour in both themes. */
+.btn .icon { width: 1.1em; height: 1.1em; flex: none; margin-right: .4em; vertical-align: -.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-cancel { --bs-btn-color: var(--ui-text-soft); --bs-btn-border-style: dashed; border-style: dashed; }
 
 /* ---------------------------------------------------------------- Badges and alerts (muted states) */
 .badge { --bs-badge-font-weight: 500; --bs-badge-padding-y: .3em; --bs-badge-padding-x: .6em; border-radius: 999px; }
@@ -491,7 +496,7 @@ button.letter-seen:focus-visible { outline: 2px solid var(--ui-accent); outline-
 .docx-text { font-size: 1rem; }
 
 /* ---------------------------------------------------------------- Participants module */
-/* Handwritten letters counter: − n +. */
+/* external letters counter: − n +. */
 .counter-control { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .counter-value { min-width: 2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
 .counter-step { min-width: 2.25rem; }

@@ -31,7 +31,8 @@ function renderOptions() {
           search
             ? h('button', {
                 type: 'button',
-                class: 'btn btn-link btn-sm p-0 align-baseline',
+                class: 'btn btn-outline-secondary btn-sm',
+                'data-icon': 'user-plus',
                 text: `Añadir «${/** @type {HTMLInputElement} */ ($('#assign-search')).value.trim()}» como participante`,
                 onClick: () => showNewParticipantForm(/** @type {HTMLInputElement} */ ($('#assign-search')).value.trim()),
               })
@@ -120,7 +121,7 @@ async function createParticipant(event) {
       const { participant, recompute } = result;
       state.participants = [
         ...state.participants,
-        { participantId: participant.id, displayName: participant.displayName, aliases: participant.aliases, letterCount: 0, handwrittenCount: 0, totalCount: 0 },
+        { participantId: participant.id, displayName: participant.displayName, aliases: participant.aliases, letterCount: 0, externalCount: 0, totalCount: 0 },
       ];
       current?.selected.add(participant.id);
       /** @type {HTMLInputElement} */ ($('#assign-search')).value = '';

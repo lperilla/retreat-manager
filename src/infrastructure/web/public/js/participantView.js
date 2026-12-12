@@ -103,11 +103,12 @@ export async function loadParticipant(participantId) {
       ? h('button', {
           type: 'button',
           class: 'btn btn-sm btn-primary',
+          'data-icon': 'printer',
           text: `Imprimir nuevas (${unprintedIds.length})`,
           title: 'Imprime solo las cartas que todavía no se han impreso',
           onClick: printNew,
         })
-      : h('button', { type: 'button', class: 'btn btn-sm btn-primary', text: 'Imprimir', onClick: printAll }),
+      : h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-icon': 'printer', text: 'Imprimir', onClick: printAll }),
     menuToggle,
     h(
       'div',
@@ -303,12 +304,14 @@ function lettersCardWithActions(letter, participantId, everPrinted, reload) {
       h('button', {
         type: 'button',
         class: 'btn btn-sm btn-outline-primary',
+        'data-icon': 'printer',
         text: 'Imprimir esta carta',
         onClick: () => void printLetters(participantId, null, { messageIds: [letter.messageId], individual: true }),
       }),
       h('button', {
         type: 'button',
         class: 'btn btn-sm btn-outline-secondary',
+        'data-icon': 'user-check',
         text: 'Reasignar…',
         onClick: () =>
           openAssignModal(letter, () => {

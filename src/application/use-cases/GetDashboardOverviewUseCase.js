@@ -28,8 +28,8 @@ export const DIRECTORY_SORTS = Object.freeze(['name', 'count']);
  * @property {string}      displayName
  * @property {string[]}    aliases
  * @property {number}      letterCount  Digital letters (the ones that can be printed).
- * @property {number}      handwrittenCount  Handwritten letters registered by staff.
- * @property {number}      totalCount  letterCount + handwrittenCount.
+ * @property {number}      externalCount  external letters registered by staff.
+ * @property {number}      totalCount  letterCount + externalCount.
  * @property {number}      newCount
  * @property {number}      warningCount
  * @property {string}      printStatus  'pending' | 'printed' (pending while any letter is not printed)
@@ -40,7 +40,7 @@ export const DIRECTORY_SORTS = Object.freeze(['name', 'count']);
 /** @type {Record<string, (row: DirectoryRow) => boolean>} */
 const FILTER_PREDICATES = {
   all: () => true,
-  // "With letters" stays digital: it feeds the print batches, and handwritten letters are not printed.
+  // "With letters" stays digital: it feeds the print batches, and external letters are not printed.
   'with-letters': (row) => row.letterCount > 0,
   'without-letters': (row) => row.totalCount === 0,
   'few-letters': (row) => row.totalCount < DEFAULTS.FEW_LETTERS_THRESHOLD,
@@ -116,7 +116,7 @@ export class GetDashboardOverviewUseCase {
         displayName: stats.displayName,
         aliases: [...(participantsById.get(stats.participantId)?.aliases ?? [])],
         letterCount: stats.letterCount,
-        handwrittenCount: stats.handwrittenCount,
+        externalCount: stats.externalCount,
         totalCount: stats.totalCount,
         newCount: stats.newCount,
         warningCount: stats.warningCount,
@@ -140,8 +140,8 @@ export class GetDashboardOverviewUseCase {
     return {
       kpis: {
         totalLetters: summary.totalLetters,
-        handwrittenLetters: summary.handwrittenLetters,
-        grandTotalLetters: summary.totalLetters + summary.handwrittenLetters,
+        externalLetters: summary.externalLetters,
+        grandTotalLetters: summary.lettersOfActive + summary.externalLetters,
         lettersOfActive: summary.lettersOfActive,
         lettersOfWithdrawn: summary.lettersOfWithdrawn,
         participantCount: summary.participantCount,

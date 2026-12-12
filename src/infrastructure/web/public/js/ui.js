@@ -49,6 +49,7 @@ export function confirmDialog({ title, body, confirmLabel = 'Aceptar', cancelLab
   const cancel = $('#confirm-cancel');
   accept.textContent = confirmLabel;
   accept.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+  accept.dataset.icon = danger ? 'warning' : 'check';
   cancel.textContent = cancelLabel;
 
   const modal = bs().Modal.getOrCreateInstance(modalElement);

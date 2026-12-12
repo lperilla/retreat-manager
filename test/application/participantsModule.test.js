@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { AssignmentStatus } from '../../src/domain/constants.js';
+import { createParticipantRecord } from '../../src/modules/participants/domain/ParticipantRecord.js';
 import { ScriptedMailSource, buildTestContainer, makeMessage } from '../helpers/applicationFakes.js';
 
 const COMPLETE = Object.freeze({
@@ -110,31 +111,37 @@ describe('ParticipantsUseCase (participants module)', () => {
     assert.equal(updated.participant.identityDocument.number, 'Y1234567X');
   });
 
-  it('keeps a handwritten letters counter per participant: never negative, persisted and added to the total', async () => {
+  it('reads the counter stored under its former name (handwrittenLetters)', () => {
+    const base = { id: 'x', retreatId: 'r', givenNames: 'Xavi', createdAt: new Date('2026-11-01T00:00:00Z') };
+    assert.equal(createParticipantRecord({ ...base, handwrittenLetters: 3 }).externalLetters, 3);
+    assert.equal(createParticipantRecord({ ...base, externalLetters: 2, handwrittenLetters: 3 }).externalLetters, 2);
+  });
+
+  it('keeps an external letters counter per participant: never negative, persisted and added to the total', async () => {
     const { container } = await seeded();
     const participants = container.useCases.participants;
     const before = (await participants.list()).participants.find((p) => p.id === 'juan-perez');
-    assert.deepEqual([before.letterCount, before.handwrittenCount, before.totalLetters], [1, 0, 1]);
+    assert.deepEqual([before.letterCount, before.externalCount, before.totalLetters], [1, 0, 1]);
 
-    const updated = await participants.setHandwrittenLetters('juan-perez', { count: 3 });
-    assert.deepEqual([updated.participant.letterCount, updated.participant.handwrittenCount, updated.participant.totalLetters], [1, 3, 4]);
+    const updated = await participants.setExternalLetters('juan-perez', { count: 3 });
+    assert.deepEqual([updated.participant.letterCount, updated.participant.externalCount, updated.participant.totalLetters], [1, 3, 4]);
     // Same value again changes nothing; going down works; the profile fields are untouched.
-    assert.equal((await participants.setHandwrittenLetters('juan-perez', { count: 3 })).participant.totalLetters, 4);
-    assert.equal((await participants.setHandwrittenLetters('juan-perez', { count: 0 })).participant.totalLetters, 1);
-    await participants.setHandwrittenLetters('juan-perez', { count: 2 });
-    assert.equal((await participants.get({ id: 'juan-perez' })).handwrittenCount, 2);
-    assert.equal((await participants.update('juan-perez', { ...COMPLETE, notes: 'Nota' })).participant.handwrittenCount, 2);
+    assert.equal((await participants.setExternalLetters('juan-perez', { count: 3 })).participant.totalLetters, 4);
+    assert.equal((await participants.setExternalLetters('juan-perez', { count: 0 })).participant.totalLetters, 1);
+    await participants.setExternalLetters('juan-perez', { count: 2 });
+    assert.equal((await participants.get({ id: 'juan-perez' })).externalCount, 2);
+    assert.equal((await participants.update('juan-perez', { ...COMPLETE, notes: 'Nota' })).participant.externalCount, 2);
 
     for (const count of [-1, 1.5, '2', null, undefined, 1000]) {
-      await assert.rejects(participants.setHandwrittenLetters('juan-perez', { count }), { code: 'INVALID_HANDWRITTEN_COUNT' });
+      await assert.rejects(participants.setExternalLetters('juan-perez', { count }), { code: 'INVALID_EXTERNAL_COUNT' });
     }
-    await assert.rejects(participants.setHandwrittenLetters('nadie', { count: 1 }), { code: 'PARTICIPANT_NOT_FOUND' });
+    await assert.rejects(participants.setExternalLetters('nadie', { count: 1 }), { code: 'PARTICIPANT_NOT_FOUND' });
   });
 
-  it('filters by few letters and orders by the total (digital + handwritten)', async () => {
+  it('filters by few letters and orders by the total (digital + external)', async () => {
     const { container } = await seeded();
     const participants = container.useCases.participants;
-    await participants.setHandwrittenLetters('juan-perez', { count: 5 });
+    await participants.setExternalLetters('juan-perez', { count: 5 });
     const few = await participants.list({ filter: 'fewLetters' });
     assert.equal(few.participants.some((p) => p.id === 'juan-perez'), false);
     assert.equal(few.counts.fewLetters, few.participants.length);

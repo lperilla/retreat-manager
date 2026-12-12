@@ -395,20 +395,20 @@ export class ParticipantsUseCase {
   }
 
   /**
-   * Sets how many handwritten letters the participant has received (a counter: they are not
+   * Sets how many external letters the participant has received (a counter: they are not
    * registered one by one). The absolute value makes a repeated request harmless.
    * @param {string} id
    * @param {{ count?: unknown }} input
    */
-  async setHandwrittenLetters(id, input) {
+  async setExternalLetters(id, input) {
     const current = await this.#require(id);
     const count = input?.count;
-    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > DEFAULTS.MAX_HANDWRITTEN_LETTERS) {
-      throw new AppError('INVALID_HANDWRITTEN_COUNT', 400, undefined, { field: 'count' });
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > DEFAULTS.MAX_EXTERNAL_LETTERS) {
+      throw new AppError('INVALID_EXTERNAL_COUNT', 400, undefined, { field: 'count' });
     }
-    if (count !== current.handwrittenLetters) {
-      await this.#records.save(createParticipantRecord({ ...current, handwrittenLetters: count, updatedAt: this.#clock.now() }));
-      this.#logger.info({ participantId: id, handwrittenLetters: count }, 'Handwritten letters updated');
+    if (count !== current.externalLetters) {
+      await this.#records.save(createParticipantRecord({ ...current, externalLetters: count, updatedAt: this.#clock.now() }));
+      this.#logger.info({ participantId: id, externalLetters: count }, 'external letters updated');
     }
     return { participant: await this.get({ id }) };
   }
@@ -491,8 +491,8 @@ export class ParticipantsUseCase {
       missing,
       complete: missing.length === 0,
       letterCount,
-      handwrittenCount: record.handwrittenLetters,
-      totalLetters: letterCount + record.handwrittenLetters,
+      externalCount: record.externalLetters,
+      totalLetters: letterCount + record.externalLetters,
     };
   }
 

@@ -92,6 +92,6 @@ export function toLettersParticipant(record) {
       ? null
       : { givenNames: record.givenNames, firstSurname: record.firstSurname, secondSurname: record.secondSurname },
     status: record.status,
-    handwrittenLetters: record.handwrittenLetters,
+    externalLetters: record.externalLetters,
   });
 }

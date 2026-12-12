@@ -51,6 +51,7 @@ function card(title, detail, actions = [], variant = 'secondary') {
 function linkButton(href, label, { newTab = false, download = false } = {}) {
   return h('a', {
     class: 'btn btn-sm btn-outline-secondary',
+    'data-icon': download ? 'download' : newTab ? 'external' : null,
     href,
     text: label,
     target: newTab ? '_blank' : null,
@@ -98,7 +99,7 @@ function imageFigure(letter, attachment, className) {
 function pdfCard(letter, attachment) {
   const href = attachmentUrl(letter.messageId, attachment.index);
   const container = h('div', { class: 'pdf-preview-container no-print' });
-  const toggle = h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', 'aria-expanded': 'false', text: 'Vista previa' });
+  const toggle = h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', 'data-icon': 'eye', 'aria-expanded': 'false', text: 'Vista previa' });
   toggle.addEventListener('click', () => {
     const open = toggle.getAttribute('aria-expanded') === 'true';
     if (open) {
@@ -115,7 +116,7 @@ function pdfCard(letter, attachment) {
     'div',
     {},
     card('PDF adjunto', `${attachment.filename} · ${formatBytes(attachment.size)} · imprímelo aparte`, [
-      h('a', { class: 'btn btn-sm btn-primary', href, target: '_blank', rel: 'noopener', text: 'Abrir PDF' }),
+      h('a', { class: 'btn btn-sm btn-primary', 'data-icon': 'external', href, target: '_blank', rel: 'noopener', text: 'Abrir PDF' }),
       toggle,
     ]),
     container,

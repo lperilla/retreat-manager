@@ -103,10 +103,10 @@ export const SYNC_STATE_ID = 'gmail';
 
 /** Default tuning values; the composition root may override them from the environment. */
 export const DEFAULTS = Object.freeze({
-  /** A participant with fewer letters than this (digital + handwritten) is shown as having "few letters". */
+  /** A participant with fewer letters than this (digital + external) is shown as having "few letters". */
   FEW_LETTERS_THRESHOLD: 3,
-  /** Most handwritten letters that can be registered for one participant. */
-  MAX_HANDWRITTEN_LETTERS: 999,
+  /** Most external letters that can be registered for one participant. */
+  MAX_EXTERNAL_LETTERS: 999,
   ASSIGNMENT_MIN_CONFIDENCE: 0.75,
   ASSIGNMENT_MARGIN: 0.15,
   BODY_SCAN_CHARS: 600,

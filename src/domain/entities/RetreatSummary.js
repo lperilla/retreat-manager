@@ -4,8 +4,8 @@
  * @property {string} participantId
  * @property {string} displayName
  * @property {number} letterCount   Active digital letters assigned to the participant.
- * @property {number} handwrittenCount  Handwritten letters registered for the participant.
- * @property {number} totalCount    letterCount + handwrittenCount.
+ * @property {number} externalCount  external letters registered for the participant.
+ * @property {number} totalCount    letterCount + externalCount.
  * @property {number} newCount      Of those, letters not yet seen by staff.
  * @property {number} warningCount  Of those, letters carrying a warning flag.
  */
@@ -20,8 +20,8 @@
 /**
  * @typedef {Object} RetreatSummary
  * @property {number}             totalLetters               Active digital letters received (each letter once).
- * @property {number}             handwrittenLetters         Handwritten letters registered for the participants still in the retreat.
- * @property {string[]}           fewLetterParticipantIds    Participants whose total (digital + handwritten) is below the "few letters" threshold.
+ * @property {number}             externalLetters         external letters registered for the participants still in the retreat.
+ * @property {string[]}           fewLetterParticipantIds    Participants whose total (digital + external) is below the "few letters" threshold.
  * @property {number}             lettersOfActive            Of the total, letters for at least one participant still in the retreat.
  * @property {number}             lettersOfWithdrawn         Of the total, letters only for withdrawn participants.
  * @property {number}             participantCount
@@ -58,7 +58,7 @@ export function createRetreatSummary(props) {
   const source = props ?? {};
   return Object.freeze({
     totalLetters: source.totalLetters ?? 0,
-    handwrittenLetters: source.handwrittenLetters ?? 0,
+    externalLetters: source.externalLetters ?? 0,
     fewLetterParticipantIds: Object.freeze([...(source.fewLetterParticipantIds ?? [])]),
     lettersOfActive: source.lettersOfActive ?? 0,
     lettersOfWithdrawn: source.lettersOfWithdrawn ?? 0,

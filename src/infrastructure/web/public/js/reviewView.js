@@ -45,7 +45,8 @@ function detectedRecipient(letter) {
     detected.canCreate
       ? h('button', {
           type: 'button',
-          class: 'btn btn-sm btn-link px-1 py-0 align-baseline',
+          class: 'btn btn-sm btn-outline-primary py-0',
+          'data-icon': 'user-plus',
           text: 'Crear participante',
           title: `Dar de alta a «${detected.name}» y asignarle la carta`,
           onClick: () => openAssignModal(letter, () => emit('data-changed'), { newParticipantName: detected.name }),
@@ -64,6 +65,7 @@ function reviewActions(letter) {
     h('button', {
       type: 'button',
       class: 'btn btn-sm btn-outline-primary',
+      'data-icon': 'check',
       'data-bs-toggle': 'tooltip',
       'data-bs-title': suggestion.matchedText
         ? `Asignar a ${suggestion.displayName} · ${SIGNAL_LABELS[suggestion.signal] ?? ''}: «${suggestion.matchedText}»`
@@ -86,12 +88,14 @@ function reviewActions(letter) {
     h('button', {
       type: 'button',
       class: 'btn btn-sm btn-primary',
+      'data-icon': 'user-check',
       text: 'Asignar…',
       onClick: () => openAssignModal(letter, () => emit('data-changed')),
     }),
     h('button', {
       type: 'button',
-      class: 'btn btn-sm btn-link text-body-secondary text-decoration-none',
+      class: 'btn btn-sm btn-outline-secondary',
+      'data-icon': 'ban',
       text: 'No es una carta',
       title: 'Etiquetarlo en Gmail como «no es una carta» y sacarlo de la bandeja de entrada',
       onClick: (/** @type {Event} */ event) =>
@@ -99,7 +103,8 @@ function reviewActions(letter) {
     }),
     h('button', {
       type: 'button',
-      class: 'btn btn-sm btn-link text-body-secondary text-decoration-none',
+      class: 'btn btn-sm btn-outline-secondary',
+      'data-icon': 'user-x',
       text: 'Dejar sin asignar',
       onClick: (/** @type {Event} */ event) =>
         void act(() => api.unassign(letter.messageId), 'La carta queda sin asignar.', /** @type {HTMLButtonElement} */ (event.currentTarget)),
@@ -118,12 +123,14 @@ function unassignedActions(letter) {
     h('button', {
       type: 'button',
       class: 'btn btn-sm btn-outline-primary',
+      'data-icon': 'user-check',
       text: 'Asignar…',
       onClick: () => openAssignModal(letter, () => emit('data-changed')),
     }),
     h('button', {
       type: 'button',
-      class: 'btn btn-sm btn-link text-body-secondary text-decoration-none',
+      class: 'btn btn-sm btn-outline-secondary',
+      'data-icon': 'ban',
       text: 'No es una carta',
       title: 'Etiquetarlo en Gmail como «no es una carta» y sacarlo de la bandeja de entrada',
       onClick: (/** @type {Event} */ event) =>
@@ -131,7 +138,8 @@ function unassignedActions(letter) {
     }),
     h('button', {
       type: 'button',
-      class: 'btn btn-sm btn-link text-body-secondary text-decoration-none',
+      class: 'btn btn-sm btn-outline-secondary',
+      'data-icon': 'undo',
       text: 'Volver a automático',
       onClick: (/** @type {Event} */ event) =>
         void act(
@@ -170,7 +178,7 @@ function renderWithdrawn(withdrawn) {
       letterCard(letter, {
         showRecipients: true,
         actionsWhenOpen: true,
-        actions: [h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Reasignar…', onClick: () => openAssignModal(letter, () => emit('data-changed')) })],
+        actions: [h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', 'data-icon': 'user-check', text: 'Reasignar…', onClick: () => openAssignModal(letter, () => emit('data-changed')) })],
       }),
     ),
   );
@@ -203,6 +211,7 @@ function renderNotLetters(notLetters) {
           h('button', {
             type: 'button',
             class: 'btn btn-sm btn-outline-primary',
+            'data-icon': 'undo',
             text: 'Sí es una carta',
             title: 'Deshacer: vuelve a la bandeja de entrada y se le quita la etiqueta',
             onClick: (/** @type {Event} */ event) =>

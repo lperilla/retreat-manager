@@ -41,7 +41,7 @@
         <div class="sync-widget d-flex flex-wrap align-items-center gap-2" id="sync-widget">
           <span class="badge text-bg-secondary" id="sync-state" role="status">Sin datos</span>
           <span class="text-body-secondary me-1 d-none d-xl-inline" id="sync-last" aria-live="polite">Última búsqueda: nunca</span>
-          <button type="button" class="btn btn-outline-secondary btn-sm d-none d-lg-inline-flex" id="sync-now">Buscar cartas nuevas</button>
+          <button data-icon="refresh" type="button" class="btn btn-outline-secondary btn-sm d-none d-lg-inline-flex" id="sync-now">Buscar cartas nuevas</button>
           <div class="dropdown">
             <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" id="theme-menu" data-theme-toggle
               data-bs-toggle="dropdown" aria-expanded="false" aria-label="Apariencia: Sistema" title="Apariencia: Sistema"><span aria-hidden="true" data-theme-icon>💻</span><span class="d-md-none d-xl-inline ms-1" data-theme-label>Sistema</span></button>
@@ -89,7 +89,7 @@
         <h1 class="h4" id="setup-title">Falta configurar Gmail</h1>
         <p class="mb-2">No hay credenciales de Gmail configuradas. Sigue los pasos del README
           (<code>npm run auth</code>) y reinicia la aplicación, o prueba el panel con datos de ejemplo.</p>
-        <button type="button" class="btn btn-primary" id="enable-demo">Activar modo demostración</button>
+        <button data-icon="play" type="button" class="btn btn-primary" id="enable-demo">Activar modo demostración</button>
       </div>
     </section>
   </div>
@@ -122,10 +122,28 @@
           <p class="kpi-names"><a href="#/revisar">Revisar cartas</a></p>
         </article>
         <article class="kpi-card" id="home-total">
-          <h2 class="kpi-label">Cartas digitales recibidas</h2>
+          <h2 class="kpi-label">Cartas del buzón recibidas</h2>
           <p class="kpi-value"><span class="kpi-number" id="home-total-count">—</span></p>
           <p class="kpi-names" id="home-total-breakdown"></p>
           <p class="kpi-names"><a href="#/cartas">Ver cartas por participante</a></p>
+        </article>
+      </div>
+
+      <div class="kpis mb-3">
+        <article class="kpi-card" id="home-active">
+          <h2 class="kpi-label">Cartas del buzón · participantes activos</h2>
+          <p class="kpi-value"><span class="kpi-number" id="home-active-count">—</span></p>
+          <p class="kpi-names">Recibidas por Gmail para quienes siguen en el retiro.</p>
+        </article>
+        <article class="kpi-card" id="home-external">
+          <h2 class="kpi-label">Cartas externas</h2>
+          <p class="kpi-value"><span class="kpi-number" id="home-external-count">—</span></p>
+          <p class="kpi-names">Llegadas por otra vía, registradas en <a href="#/cartas">Cartas</a>.</p>
+        </article>
+        <article class="kpi-card" id="home-grand">
+          <h2 class="kpi-label">Total de cartas</h2>
+          <p class="kpi-value"><span class="kpi-number" id="home-grand-count">—</span></p>
+          <p class="kpi-names">Buzón (activos) + externas.</p>
         </article>
       </div>
 
@@ -158,7 +176,7 @@
             <div class="card-body">
               <div class="toolbar mb-2">
                 <h2 class="h6 mb-0" id="novelties-title">Novedades</h2>
-                <button type="button" class="btn btn-link btn-sm px-0" id="mark-all-seen">Marcar todas como vistas</button>
+                <button data-icon="eye" type="button" class="btn btn-outline-secondary btn-sm" id="mark-all-seen">Marcar todas como vistas</button>
               </div>
               <p class="small text-body-secondary">Cartas que el equipo aún no ha visto.</p>
               <div class="novelties" id="novelties-list"></div>
@@ -177,19 +195,19 @@
           <div class="step-head"><span class="step-number">1</span><h2 class="step-title">Recibir</h2></div>
           <p class="step-value" id="step-receive-value">—</p>
           <p class="step-detail" id="step-receive-detail"></p>
-          <div class="step-action"><button type="button" class="btn btn-outline-secondary btn-sm" id="step-sync">Buscar cartas nuevas</button></div>
+          <div class="step-action"><button data-icon="refresh" type="button" class="btn btn-outline-secondary btn-sm" id="step-sync">Buscar cartas nuevas</button></div>
         </article>
         <article class="step-card" id="step-review">
           <div class="step-head"><span class="step-number">2</span><h2 class="step-title">Revisar</h2></div>
           <p class="step-value" id="step-review-value">—</p>
           <p class="step-detail" id="step-review-detail"></p>
-          <div class="step-action"><a class="btn btn-outline-secondary btn-sm" href="#/revisar" id="step-review-link">Revisar cartas</a></div>
+          <div class="step-action"><a data-icon="list" class="btn btn-outline-secondary btn-sm" href="#/revisar" id="step-review-link">Revisar cartas</a></div>
         </article>
         <article class="step-card" id="step-print">
           <div class="step-head"><span class="step-number">3</span><h2 class="step-title">Imprimir</h2></div>
           <p class="step-value" id="step-print-value">—</p>
           <p class="step-detail" id="step-print-detail"></p>
-          <div class="step-action"><button type="button" class="btn btn-outline-secondary btn-sm" id="step-print-pending">Ver pendientes</button></div>
+          <div class="step-action"><button data-icon="printer" type="button" class="btn btn-outline-secondary btn-sm" id="step-print-pending">Ver pendientes</button></div>
         </article>
       </div>
       <!-- Who has most, fewest and no letters (the reason the letters are counted). -->
@@ -208,13 +226,13 @@
           <h2 class="kpi-title" id="kpi-few-title">Pocas cartas</h2>
           <p class="kpi-value"><span class="kpi-number" id="kpi-few-count">—</span> <span class="kpi-unit" id="kpi-few-unit"></span></p>
           <p class="kpi-names" id="kpi-few-names"></p>
-          <div class="kpi-action"><button type="button" class="btn btn-sm btn-link px-0 text-decoration-none" id="kpi-few-filter">Ver en la lista</button></div>
+          <div class="kpi-action"><button data-icon="list" type="button" class="btn btn-sm btn-outline-secondary" id="kpi-few-filter">Ver en la lista</button></div>
         </article>
         <article class="kpi-card" id="kpi-zero">
           <h2 class="kpi-title">Sin cartas</h2>
           <p class="kpi-value"><span class="kpi-number" id="kpi-zero-count">—</span> <span class="kpi-unit" id="kpi-zero-unit"></span></p>
           <p class="kpi-names" id="kpi-zero-names"></p>
-          <div class="kpi-action"><button type="button" class="btn btn-sm btn-link px-0 text-decoration-none" id="kpi-zero-filter">Ver en la lista</button></div>
+          <div class="kpi-action"><button data-icon="list" type="button" class="btn btn-sm btn-outline-secondary" id="kpi-zero-filter">Ver en la lista</button></div>
         </article>
       </div>
       <p class="stats-line" id="stats-line" aria-live="polite"></p>
@@ -238,7 +256,7 @@
                     <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="select-menu">Seleccionar</button>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="select-menu">
                       <li><button class="dropdown-item" type="button" id="select-pending">Pendientes de imprimir</button></li>
-                      <li><button class="dropdown-item" type="button" id="select-with-letters">Con cartas digitales</button></li>
+                      <li><button class="dropdown-item" type="button" id="select-with-letters">Con cartas del buzón</button></li>
                       <li><button class="dropdown-item" type="button" id="select-all">Todos</button></li>
                       <li><hr class="dropdown-divider"></li>
                       <li><button class="dropdown-item" type="button" id="select-none">Ninguno</button></li>
@@ -265,8 +283,8 @@
                   <tr>
                     <th scope="col" class="col-check"><span class="visually-hidden">Seleccionar</span></th>
                     <th scope="col">Participante</th>
-                    <th scope="col" class="text-end">Digitales</th>
-                    <th scope="col" class="text-end">Manuscritas</th>
+                    <th scope="col" class="text-end">Del buzón</th>
+                    <th scope="col" class="text-end">Externas</th>
                     <th scope="col" class="text-end">Total</th>
                     <th scope="col" class="text-end">Impresas</th>
                     <th scope="col">Novedades y avisos</th>
@@ -362,12 +380,12 @@
 
           <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" id="settings-restart" role="status" hidden>
             <span id="settings-restart-text"></span>
-            <button type="button" class="btn btn-sm btn-primary ms-auto" id="settings-restart-btn">Reiniciar ahora</button>
+            <button data-icon="refresh" type="button" class="btn btn-sm btn-primary ms-auto" id="settings-restart-btn">Reiniciar ahora</button>
           </div>
 
           <div class="alert alert-warning" id="settings-scope" role="alert" hidden>
             <p class="mb-2">Para las funciones activadas (etiquetas de Gmail u hoja de Drive) falta un <strong>permiso de tu cuenta de Google</strong>.</p>
-            <button type="button" class="btn btn-sm btn-warning" id="settings-authorize">Conceder permiso</button>
+            <button data-icon="lock" type="button" class="btn btn-sm btn-warning" id="settings-authorize">Conceder permiso</button>
             <p class="small mb-0 mt-2" id="settings-authorize-status" role="status" aria-live="polite"></p>
           </div>
           <div class="row g-4">
@@ -403,7 +421,7 @@
               <div class="form-text">Quita de la bandeja de entrada los correos ya asignados a un participante. Las etiquetas se ponen igualmente aunque esté desactivado.</div>
             </div>
             <div class="mb-3">
-              <button type="button" class="btn btn-sm btn-outline-danger" id="settings-labels-reset">Inicializar etiquetas</button>
+              <button data-icon="refresh" type="button" class="btn btn-sm btn-outline-danger" id="settings-labels-reset">Inicializar etiquetas</button>
               <div class="form-text">Borra en Gmail las etiquetas de la aplicación y las vuelve a crear y aplicar desde los datos locales. Úsalo si no coinciden con Gmail.</div>
             </div>
             <div class="row g-3 mb-4">
@@ -433,7 +451,7 @@
             </div>
             <div id="settings-sheet" hidden>
               <p class="small mb-2" id="settings-sheet-info" role="status"></p>
-              <button type="button" class="btn btn-sm btn-outline-primary" id="settings-sheet-publish">Actualizar ahora</button>
+              <button data-icon="upload" type="button" class="btn btn-sm btn-outline-primary" id="settings-sheet-publish">Actualizar ahora</button>
             </div>
             </div>
             </section>
@@ -486,9 +504,9 @@
           </div>
         </div>
         <div class="card-footer d-flex flex-wrap align-items-center gap-2">
-          <button type="submit" class="btn btn-primary" id="settings-save">Guardar</button>
-          <button type="button" class="btn btn-outline-secondary" id="settings-reset">Descartar cambios</button>
-          <button type="button" class="btn btn-outline-secondary" id="settings-defaults" title="Rellena el formulario con los valores por defecto; no se guarda hasta pulsar Guardar">Valores por defecto</button>
+          <button data-icon="save" type="submit" class="btn btn-primary" id="settings-save">Guardar</button>
+          <button data-icon="undo" type="button" class="btn btn-outline-secondary btn-cancel" id="settings-reset">Descartar cambios</button>
+          <button data-icon="refresh" type="button" class="btn btn-outline-secondary" id="settings-defaults" title="Rellena el formulario con los valores por defecto; no se guarda hasta pulsar Guardar">Valores por defecto</button>
           <span class="text-body-secondary small" id="settings-status" role="status"></span>
         </div>
       </form>
@@ -502,7 +520,7 @@
   <div class="batch-bar no-print" id="batch-bar" role="region" aria-label="Acciones con los participantes seleccionados" hidden>
     <div class="container-fluid d-flex flex-wrap align-items-center gap-2 py-2">
       <span class="batch-count" id="batch-count" aria-live="polite">0 seleccionados</span>
-      <button type="button" class="btn btn-link btn-sm" id="batch-clear">Deseleccionar</button>
+      <button data-icon="x" type="button" class="btn btn-outline-secondary btn-sm" id="batch-clear">Deseleccionar</button>
       <div class="ms-auto d-flex flex-wrap gap-2">
         <div class="dropup">
           <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="batch-options-menu">Opciones</button>
@@ -519,7 +537,7 @@
           </div>
         </div>
         <div class="dropup">
-          <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="batch-export-menu">Exportar</button>
+          <button data-icon="download" type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="batch-export-menu">Exportar</button>
           <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="batch-export-menu">
             <li><button type="button" class="dropdown-item" data-export="html">Paquete para imprimir (.html)</button></li>
             <li><button type="button" class="dropdown-item" data-export="pdf" data-unprinted="1" title="Solo los adjuntos de las cartas que todavía no se han impreso">PDF de adjuntos nuevos (.pdf)</button></li>
@@ -562,9 +580,9 @@
               <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="cards-allergies" checked><label class="form-check-label" for="cards-allergies">Mostrar alergias e intolerancias</label></div>
               <p class="small text-body-secondary">Al imprimir, elige «Tamaño real (100 %)» y doble cara. El QR solo lleva nombre y teléfono; las tarjetas sin teléfono no llevan QR.</p>
               <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-outline-primary btn-sm" id="cards-preview-btn">Vista previa</button>
-                <a class="btn btn-outline-secondary btn-sm" id="cards-download" href="#" download="tarjetas-participantes.pdf">Descargar PDF</a>
-                <button type="button" class="btn btn-primary btn-sm" id="cards-print" disabled>Imprimir</button>
+                <button data-icon="eye" type="button" class="btn btn-outline-primary btn-sm" id="cards-preview-btn">Vista previa</button>
+                <a data-icon="download" class="btn btn-outline-secondary btn-sm" id="cards-download" href="#" download="tarjetas-participantes.pdf">Descargar PDF</a>
+                <button data-icon="printer" type="button" class="btn btn-primary btn-sm" id="cards-print" disabled>Imprimir</button>
               </div>
             </div>
             <div class="col-lg-8">
@@ -587,8 +605,8 @@
         </div>
         <div class="modal-body" id="confirm-body"></div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="confirm-cancel">Cancelar</button>
-          <button type="button" class="btn btn-primary" id="confirm-accept">Aceptar</button>
+          <button data-icon="x" type="button" class="btn btn-outline-secondary btn-cancel" data-bs-dismiss="modal" id="confirm-cancel">Cancelar</button>
+          <button data-icon="check" type="button" class="btn btn-primary" id="confirm-accept">Aceptar</button>
         </div>
       </div>
     </div>
@@ -611,7 +629,7 @@
             <div class="assign-options" id="assign-options"></div>
           </fieldset>
           <div class="new-participant mt-3 pt-3 border-top">
-            <button type="button" class="btn btn-link btn-sm px-0" id="new-participant-toggle" aria-expanded="false" aria-controls="new-participant-form">+ Añadir participante nuevo</button>
+            <button data-icon="user-plus" type="button" class="btn btn-outline-secondary btn-sm" id="new-participant-toggle" aria-expanded="false" aria-controls="new-participant-form">Añadir participante nuevo</button>
             <form id="new-participant-form" class="row g-2 align-items-end mt-1" hidden novalidate>
               <div class="col-sm-4">
                 <label class="form-label small mb-1" for="new-participant-name">Nombre *</label>
@@ -630,7 +648,7 @@
                 <input type="text" class="form-control form-control-sm" id="new-participant-aliases" maxlength="400" autocomplete="off">
               </div>
               <div class="col-sm-3 d-grid">
-                <button type="submit" class="btn btn-outline-primary btn-sm" id="new-participant-create">Añadir</button>
+                <button data-icon="plus" type="submit" class="btn btn-outline-primary btn-sm" id="new-participant-create">Añadir</button>
               </div>
               <p class="form-text small mb-0 col-12">Alta rápida: queda como <strong>ficha incompleta</strong> (faltan la edad y el contacto de emergencia; complétala en «Participantes») y marcado para esta carta. Las demás cartas pendientes que lo nombren se asignan solas.</p>
             </form>
@@ -638,10 +656,10 @@
         </div>
         <div class="modal-footer justify-content-between">
           <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-secondary" id="assign-unassign">Dejar sin asignar</button>
-            <button type="button" class="btn btn-outline-secondary" id="assign-reset">Volver a automático</button>
+            <button data-icon="user-x" type="button" class="btn btn-outline-secondary" id="assign-unassign">Dejar sin asignar</button>
+            <button data-icon="undo" type="button" class="btn btn-outline-secondary" id="assign-reset">Volver a automático</button>
           </div>
-          <button type="button" class="btn btn-primary" id="assign-save">Asignar</button>
+          <button data-icon="user-check" type="button" class="btn btn-primary" id="assign-save">Asignar</button>
         </div>
       </div>
     </div>
@@ -657,8 +675,8 @@
         </div>
         <div class="modal-body" id="place-modal-body"></div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button type="submit" class="btn btn-primary" id="place-modal-save">Guardar cambios</button>
+          <button type="button" class="btn btn-outline-secondary btn-cancel" data-bs-dismiss="modal" data-icon="x">Cancelar</button>
+          <button data-icon="save" type="submit" class="btn btn-primary" id="place-modal-save">Guardar cambios</button>
         </div>
       </form>
     </div>
@@ -674,7 +692,7 @@
         </div>
         <div class="modal-body" id="summary-body"></div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-icon="x">Cerrar</button>
         </div>
       </div>
     </div>

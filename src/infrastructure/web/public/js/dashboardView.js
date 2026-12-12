@@ -7,14 +7,14 @@ import { api } from './api.js';
 import { $, debounce, h, replaceChildren, withBusy } from './dom.js';
 import { compareNames, formatDateTime, lettersLabel, normalize, plural } from './format.js';
 import { exportLetters } from './exportActions.js';
-import { handwrittenControl } from './handwrittenControl.js';
+import { externalControl } from './externalControl.js';
 import { emit, state } from './state.js';
 import { toast, toastError } from './ui.js';
 
 /** @type {Record<string, (row: any) => boolean>} */
 const FILTERS = {
   all: () => true,
-  // "With letters" stays digital: it feeds the print batches (handwritten letters are not printed).
+  // "With letters" stays digital: it feeds the print batches (external letters are not printed).
   'with-letters': (row) => row.letterCount > 0,
   'without-letters': (row) => row.totalCount === 0,
   'few-letters': (row) => row.totalCount < fewLettersThreshold,
@@ -24,8 +24,12 @@ const FILTERS = {
   'with-news': (row) => row.newCount > 0,
 };
 
-/** Total (digital + handwritten) below which a participant has "few letters"; the server sends the real value. */
+/** Total (digital + external) below which a participant has "few letters"; the server sends the real value. */
 let fewLettersThreshold = 3;
+
+/** Table name of each participant (accommodation module), shown next to the name; participants without table are absent. */
+/** @type {Map<string, string>} */
+let tableByParticipant = new Map();
 
 /** Directory filter chosen with the chips. */
 let directoryFilter = 'all';
@@ -44,7 +48,7 @@ function kpiNames(participants, max) {
 }
 
 /**
- * Most letters, fewest letters (among those who have some), few letters and no letters (digital + handwritten).
+ * Most letters, fewest letters (among those who have some), few letters and no letters (digital + external).
  * @param {any} kpis
  */
 function renderKpis(kpis) {
@@ -113,7 +117,7 @@ function renderSteps(kpis, sync) {
   renderKpis(kpis);
 
   const line = [];
-  if (kpis.handwrittenLetters > 0) line.push([h('strong', { text: String(kpis.grandTotalLetters) }), ` cartas en total (${kpis.totalLetters} digitales y ${kpis.handwrittenLetters} manuscritas)`]);
+  if (kpis.externalLetters > 0) line.push([h('strong', { text: String(kpis.grandTotalLetters) }), ` cartas en total (${kpis.lettersOfActive} del buzón y ${kpis.externalLetters} externas)`]);
   if (kpis.newLettersCount > 0) line.push([h('strong', { text: String(kpis.newLettersCount) }), ' sin ver por el equipo']);
   replaceChildren($('#stats-line'), line.flatMap((part, index) => (index > 0 ? [' · ', ...part] : part)));
 
@@ -183,6 +187,9 @@ function renderDirectory() {
           'td',
           {},
           h('a', { class: 'participant-link', href: `#/participante/${encodeURIComponent(row.participantId)}`, text: row.displayName }),
+          tableByParticipant.has(row.participantId)
+            ? h('span', { class: 'badge rounded-pill text-bg-light border ms-2', title: 'Mesa', text: tableByParticipant.get(row.participantId) })
+            : null,
           row.aliases.length > 0 ? h('div', { class: 'small text-body-secondary', text: `Alias: ${row.aliases.join(', ')}` }) : null,
         ),
         h(
@@ -190,11 +197,11 @@ function renderDirectory() {
           { class: 'text-end' },
           h('span', {
             class: 'badge rounded-pill count-badge text-bg-secondary',
-            'aria-label': `${plural(row.letterCount, 'carta digital', 'cartas digitales')}`,
+            'aria-label': `${plural(row.letterCount, 'carta del buzón', 'cartas del buzón')}`,
             text: String(row.letterCount),
           }),
         ),
-        h('td', { class: 'text-end' }, handwrittenControl({ id: row.participantId, displayName: row.displayName, count: row.handwrittenCount })),
+        h('td', { class: 'text-end' }, externalControl({ id: row.participantId, displayName: row.displayName, count: row.externalCount })),
         h(
           'td',
           { class: 'text-end' },
@@ -270,7 +277,8 @@ export function renderNovelties(data) {
         ),
         h('button', {
           type: 'button',
-          class: 'btn btn-link btn-sm p-0',
+          class: 'btn btn-outline-secondary btn-sm py-0',
+          'data-icon': 'eye',
           text: 'Marcar como vistas',
           'aria-label': `Marcar como vistas las cartas de ${group.participant.displayName}`,
           onClick: (/** @type {Event} */ event) => void markSeen({ participantId: group.participant.id }, /** @type {HTMLButtonElement} */ (event.currentTarget)),
@@ -313,8 +321,11 @@ async function markSeen(body, button) {
 }
 
 export async function loadDashboard() {
-  const [overview, fresh] = await Promise.all([api.dashboard(), api.newLetters()]);
+  const [overview, fresh, places] = await Promise.all([api.dashboard(), api.newLetters(), api.accommodation()]);
   state.participants = overview.directory.rows;
+  tableByParticipant = new Map(
+    Object.entries(places.byParticipant).flatMap(([id, place]) => (/** @type {any} */ (place).table ? [[id, /** @type {any} */ (place).table.name]] : [])),
+  );
   const known = new Set(state.participants.map((p) => p.participantId));
   for (const id of [...state.selection]) if (!known.has(id)) state.selection.delete(id);
   renderSteps(overview.kpis, overview.sync);

@@ -65,20 +65,20 @@ describe('GetDashboardOverviewUseCase', () => {
     assert.equal(overview.sync.lastResult?.added, 6);
   });
 
-  it('counts handwritten letters in the totals, the KPIs and the directory filters', async () => {
+  it('counts external letters in the totals, the KPIs and the directory filters', async () => {
     const { container } = await seededContainer();
-    await container.useCases.participants.setHandwrittenLetters('ana-martin', { count: 4 });
+    await container.useCases.participants.setExternalLetters('ana-martin', { count: 4 });
     const overview = await container.useCases.getDashboardOverview.execute();
 
     assert.equal(overview.kpis.totalLetters, 5); // digital letters do not change
-    assert.equal(overview.kpis.handwrittenLetters, 4);
-    assert.equal(overview.kpis.grandTotalLetters, 9);
-    // Ana only has handwritten letters: she is no longer "without letters", and is the one with most.
+    assert.equal(overview.kpis.externalLetters, 4);
+    assert.equal(overview.kpis.grandTotalLetters, overview.kpis.lettersOfActive + 4);
+    // Ana only has external letters: she is no longer "without letters", and is the one with most.
     assert.equal(overview.kpis.zeroLetterParticipants.some((p) => p.id === 'ana-martin'), false);
     assert.deepEqual(overview.kpis.mostLetters.participants.map((p) => p.id), ['ana-martin']);
     assert.equal(overview.kpis.fewLettersThreshold, 3);
     const ana = overview.directory.rows.find((r) => r.participantId === 'ana-martin');
-    assert.deepEqual([ana.letterCount, ana.handwrittenCount, ana.totalCount], [0, 4, 4]);
+    assert.deepEqual([ana.letterCount, ana.externalCount, ana.totalCount], [0, 4, 4]);
 
     const ids = async (filter) => (await container.useCases.getDashboardOverview.execute({ filter })).directory.rows.map((r) => r.participantId);
     assert.equal((await ids('without-letters')).includes('ana-martin'), false);

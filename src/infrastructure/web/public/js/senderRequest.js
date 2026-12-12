@@ -95,6 +95,7 @@ export function askSenderButton(letter) {
     h('button', {
       type: 'button',
       class: 'btn btn-sm btn-outline-secondary',
+      'data-icon': 'mail',
       text: 'Pedir datos al remitente',
       title: 'Abre en Gmail una respuesta ya escrita pidiendo a quién va la carta. Revísala y pulsa «Enviar» desde la cuenta del buzón de cartas.',
       onClick: () => window.open(gmailComposeUrl(draft()), '_blank', 'noopener'),
