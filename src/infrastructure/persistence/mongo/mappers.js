@@ -97,7 +97,7 @@ export function printStatusFromDocument(document) {
  */
 export function overrideToDocument(override) {
   const o = createAssignmentOverride(override);
-  return { _id: o.messageId, participantIds: [...o.participantIds], updatedAt: o.updatedAt };
+  return { _id: o.messageId, participantIds: [...o.participantIds], notLetter: o.notLetter, updatedAt: o.updatedAt };
 }
 
 /**
@@ -107,6 +107,7 @@ export function overrideFromDocument(document) {
   return createAssignmentOverride({
     messageId: document._id,
     participantIds: document.participantIds ?? [],
+    notLetter: document.notLetter === true,
     updatedAt: document.updatedAt ?? new Date(0),
   });
 }

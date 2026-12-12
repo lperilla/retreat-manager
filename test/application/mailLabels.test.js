@@ -325,6 +325,19 @@ function fakeGmailLabels({ labels = [], modifyErrors = {}, createError = null } 
 
 const service = (gmail) => new GmailLabelService({ gmail, logger: new NullLogger(), retry: { retries: 0 } });
 
+describe('GmailLabelService: inbox', () => {
+  it('adds and removes the INBOX system label without creating it', async () => {
+    const gmail = fakeGmailLabels({ labels: [{ id: 'INBOX', name: 'INBOX' }] });
+    await service(gmail).applyChanges([
+      { messageId: 'a', add: ['No son cartas'], remove: ['Revisar', 'INBOX'] },
+      { messageId: 'b', add: ['INBOX'], remove: ['No son cartas'] },
+    ]);
+    assert.deepEqual(gmail.state.created.map((l) => l.name), ['No son cartas']);
+    assert.deepEqual(gmail.state.modifies.find((m) => m.id === 'a').removeLabelIds, ['INBOX']);
+    assert.deepEqual(gmail.state.modifies.find((m) => m.id === 'b').addLabelIds, ['INBOX']);
+  });
+});
+
 describe('GmailLabelService', () => {
   it('reuses existing labels (case-insensitive) and creates each missing label once', async () => {
     const gmail = fakeGmailLabels({ labels: [{ id: 'L1', name: 'IMPRESO' }] });

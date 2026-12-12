@@ -10,7 +10,7 @@ import { state } from './state.js';
 import { confirmDialog, toast, toastError } from './ui.js';
 
 const SWITCH_FIELDS = ['labelsEnabled', 'moveEnabled', 'letterSheetEnabled', 'printCoverNotes'];
-const TEXT_FIELDS = ['labelPrefix', 'printedLabel', 'query', 'startDate', 'labelId'];
+const TEXT_FIELDS = ['labelPrefix', 'printedLabel', 'notLetterLabel', 'query', 'startDate', 'labelId'];
 const NUMBER_FIELDS = ['requestsPerSecond', 'concurrency', 'syncIntervalMinutes'];
 const FIELD_NAMES = {
   labelsEnabled: 'Activar etiquetas de Gmail',
@@ -19,6 +19,7 @@ const FIELD_NAMES = {
   printCoverNotes: 'Imprimir también los correos que solo acompañan a un adjunto',
   labelPrefix: 'Etiqueta padre de los participantes',
   printedLabel: 'Etiqueta de cartas impresas',
+  notLetterLabel: 'Etiqueta de correos que no son cartas',
   query: 'Búsqueda de Gmail',
   startDate: 'Leer desde el día',
   labelId: 'Id de etiqueta de Gmail',
@@ -44,6 +45,8 @@ const HELP = {
     'Qué es: la etiqueta padre bajo la que se agrupan todas las etiquetas de participante. Qué hace: la aplicación crea esa etiqueta en Gmail y cuelga de ella una etiqueta por participante, como una carpeta. Ejemplo: con «Retiro» verás «Retiro» y dentro «María García», «Juan Pérez»…; vacío, las etiquetas de participante quedan sueltas. Al cambiarla, las antiguas se quitan de los correos y se borran de Gmail.',
   printedLabel:
     'Qué es: el nombre de la etiqueta que se añade a una carta cuando está impresa. Qué hace: se pone al marcarla como impresa (o al exportar marcando como impresas) y se quita si la desmarcas. Para qué sirve: distinguir en Gmail lo que ya se imprimió de lo que falta.',
+  notLetterLabel:
+    'Qué es: el nombre de la etiqueta de los correos que marcas como «No es una carta». Qué hace: esos correos reciben esta etiqueta, salen de la bandeja de entrada y pierden la etiqueta «Revisar». Si los marcas como «Sí es una carta» vuelven a la bandeja y se quita esta etiqueta.',
   query:
     'Qué es: una búsqueda de Gmail que limita qué correos se tratan como cartas. Qué hace: solo se leen los mensajes que cumplan la búsqueda. Ejemplos: «to:cartas@ejemplo.com» o «-from:noreply@». Vacío = todos los correos recibidos (salvo spam, papelera y borradores). Si lo cambias, la siguiente sincronización vuelve a leer todo el buzón.',
   startDate:

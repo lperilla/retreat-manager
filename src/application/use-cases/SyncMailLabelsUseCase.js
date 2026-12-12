@@ -12,6 +12,8 @@ const INBOX = 'INBOX';
 /**
  * Pushes to Gmail the labels each letter should carry (participant label or Revisar, plus the printed label).
  * Moving out of the inbox is optional (`moveEnabled`) and independent: it never changes which labels are applied.
+ * The exception is mail marked "No es una carta": it gets only the not-a-letter label and always leaves the inbox;
+ * if the mark is undone it comes back to the inbox (the only case where a message is moved back).
  *
  * Idempotent: the local database decides what each message should have; `MailLabelState`
  * remembers what was applied, so a second run with no changes sends nothing. A failed
@@ -30,6 +32,7 @@ export class SyncMailLabelsUseCase {
   #logger;
   #prefix;
   #printedLabel;
+  #notLetterLabel;
   #moveEnabled;
   /** @type {Promise<unknown> | null} */
   #running = null;
@@ -47,10 +50,11 @@ export class SyncMailLabelsUseCase {
    *   logger: import('../ports/LoggerPort.js').LoggerPort,
    *   prefix: string,
    *   printedLabel: string,
+   *   notLetterLabel?: string,
    *   moveEnabled?: boolean,
    * }} deps
    */
-  constructor({ letterStore, participantRepository, printStatusRepository, labelStateRepository, labelPort, auditLog, clock, idGenerator, logger, prefix, printedLabel, moveEnabled = false }) {
+  constructor({ letterStore, participantRepository, printStatusRepository, labelStateRepository, labelPort, auditLog, clock, idGenerator, logger, prefix, printedLabel, notLetterLabel = '', moveEnabled = false }) {
     this.#letters = letterStore;
     this.#participants = participantRepository;
     this.#printStatuses = printStatusRepository;
@@ -62,6 +66,7 @@ export class SyncMailLabelsUseCase {
     this.#logger = logger;
     this.#prefix = prefix;
     this.#printedLabel = printedLabel;
+    this.#notLetterLabel = notLetterLabel;
     this.#moveEnabled = moveEnabled;
   }
 
@@ -77,6 +82,7 @@ export class SyncMailLabelsUseCase {
       enabled: this.enabled,
       participantPrefix: this.#prefix,
       printedLabel: this.#printedLabel,
+      notLetterLabel: this.#notLetterLabel,
       moveEnabled: this.#moveEnabled,
       labeledMessages: states.filter((s) => s.labels.length > 0 || s.printed).length,
       withErrors: states.filter((s) => s.error).length,
@@ -113,6 +119,7 @@ export class SyncMailLabelsUseCase {
   /** Names of the labels this app manages in Gmail (for the reset). */
   async #managedNames(labelPort, states) {
     const names = new Set([this.#printedLabel]);
+    if (this.#notLetterLabel) names.add(this.#notLetterLabel);
     if (this.#prefix) names.add(this.#prefix);
     for (const state of states) {
       state.labels.forEach((name) => names.add(name));
@@ -158,9 +165,9 @@ export class SyncMailLabelsUseCase {
     const stateById = new Map(states.map((s) => [s.messageId, s]));
 
     const summary = { checked: 0, applied: 0, unchanged: 0, failed: 0, deletedLabels: /** @type {string[]} */ ([]), errors: /** @type {Array<{ messageId: string, error: string }>} */ ([]) };
-    /** @type {Array<{ letter: any, desired: { labels: string[], printed: boolean, archive: boolean }, archive: boolean, change: import('../ports/MailLabelPort.js').LabelChange, added: string[], removed: string[] }>} */
+    /** @type {Array<{ letter: any, desired: { labels: string[], printed: boolean, archive: boolean }, archive: boolean, restore: boolean, change: import('../ports/MailLabelPort.js').LabelChange, added: string[], removed: string[] }>} */
     const pending = [];
-    const allDesired = new Set([this.#printedLabel, REVIEW_LABEL]);
+    const allDesired = new Set([this.#printedLabel, REVIEW_LABEL, ...(this.#notLetterLabel ? [this.#notLetterLabel] : [])]);
     /** Label names removed from messages in this run (candidates to delete when nobody uses them). */
     const removedNames = new Set();
     /** @type {import('../../domain/entities/MailLabelState.js').MailLabelState[]} */
@@ -169,7 +176,7 @@ export class SyncMailLabelsUseCase {
     for (const letter of allLetters) {
       if (letter.deletedAt || (only && !only.has(letter.messageId))) continue;
       summary.checked += 1;
-      const desired = desiredLabels({ letter, participantsById, printStatusById, prefix: this.#prefix, moveEnabled: this.#moveEnabled });
+      const desired = desiredLabels({ letter, participantsById, printStatusById, prefix: this.#prefix, notLetterLabel: this.#notLetterLabel, moveEnabled: this.#moveEnabled });
       const state = stateById.get(letter.messageId) ?? null;
       const applied = new Set(state?.labels ?? []);
       for (const name of desired.labels) allDesired.add(name);
@@ -183,14 +190,16 @@ export class SyncMailLabelsUseCase {
 
       // Move out of the inbox once per message (a no-op in Gmail if it is already out). Never moved back.
       const archive = desired.archive && (force || !state?.archived);
+      // The only exception: a letter whose "No es una carta" mark was undone comes back to the inbox.
+      const restore = !desired.archive && Boolean(state?.archived) && applied.has(this.#notLetterLabel) && !want.has(this.#notLetterLabel);
 
-      if (add.length === 0 && remove.length === 0 && !archive) {
+      if (add.length === 0 && remove.length === 0 && !archive && !restore) {
         summary.unchanged += 1;
         // Nothing to send, but a stale error (or a first record) is brought up to date.
         if (state?.error) cleared.push(createMailLabelState({ ...state, error: null, updatedBy: who }));
         continue;
       }
-      pending.push({ letter, desired, archive, change: { messageId: letter.messageId, add, remove: archive ? [...remove, INBOX] : remove }, added: add, removed: remove });
+      pending.push({ letter, desired, archive, restore, change: { messageId: letter.messageId, add: restore ? [...add, INBOX] : add, remove: archive ? [...remove, INBOX] : remove }, added: add, removed: remove });
     }
 
     if (cleared.length > 0) await this.#states.saveMany(cleared);
@@ -208,7 +217,7 @@ export class SyncMailLabelsUseCase {
         const result = resultById.get(id);
         if (result?.ok) {
           summary.applied += 1;
-          const saved = createMailLabelState({ messageId: id, labels: item.desired.labels, printed: item.desired.printed, archived: item.desired.archive || (previous?.archived ?? false), printedLabel: item.desired.printed ? this.#printedLabel : null, syncedAt: now, updatedBy: who, error: null });
+          const saved = createMailLabelState({ messageId: id, labels: item.desired.labels, printed: item.desired.printed, archived: item.desired.archive || (item.restore ? false : (previous?.archived ?? false)), printedLabel: item.desired.printed ? this.#printedLabel : null, syncedAt: now, updatedBy: who, error: null });
           toSave.push(saved);
           stateById.set(id, saved);
           item.removed.forEach((name) => removedNames.add(name));
@@ -220,7 +229,7 @@ export class SyncMailLabelsUseCase {
               action: 'labels.applied',
               messageId: id,
               participantIds: item.letter.assignment.participantIds,
-              details: { added: item.added, removed: item.removed, ...(item.archive ? { archived: true } : {}) },
+              details: { added: item.added, removed: item.removed, ...(item.archive ? { archived: true } : {}), ...(item.restore ? { restoredToInbox: true } : {}) },
             }),
           );
         } else {

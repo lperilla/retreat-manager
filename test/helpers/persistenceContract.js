@@ -297,6 +297,9 @@ export function definePersistenceContract(name, factory, { skip = false } = {}) 
         await overrideRepository.save(createAssignmentOverride({ messageId: 'm2', participantIds: [], updatedAt }));
         await overrideRepository.save(createAssignmentOverride({ messageId: 'm1', participantIds: ['ana-martin'], updatedAt }));
         assert.deepEqual((await overrideRepository.findByMessageId('m1'))?.participantIds, ['ana-martin']);
+        assert.equal((await overrideRepository.findByMessageId('m1'))?.notLetter, false);
+        await overrideRepository.save(createAssignmentOverride({ messageId: 'm2', participantIds: [], notLetter: true, updatedAt }));
+        assert.equal((await overrideRepository.findByMessageId('m2'))?.notLetter, true);
         assert.deepEqual((await overrideRepository.findByMessageIds(['m2', 'missing'])).map((o) => o.messageId), ['m2']);
         assert.deepEqual(await overrideRepository.findByMessageIds([]), []);
         assert.equal((await overrideRepository.findAll()).length, 2);

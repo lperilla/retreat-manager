@@ -13,7 +13,7 @@ import { createAssignment, isAssigned, needsReviewAssignment } from './Assignmen
  */
 
 /**
- * Heuristic flag. Flags never delete a letter; only a header-confirmed AUTO_REPLY leaves it out of the counts (see `isAutoReply`).
+ * Heuristic flag. Flags never delete a letter; only a header-confirmed AUTO_REPLY or a manual NOT_A_LETTER leaves it out of the counts (see `isNotCounted`).
  * @typedef {Object} LetterFlag
  * @property {string} type        One of FlagType.
  * @property {number} confidence  0..1
@@ -228,12 +228,30 @@ export function isAutoReply(letter) {
 }
 
 /**
- * A letter that counts as received: not deleted and not an automatic reply.
+ * Mail that staff marked by hand as "no es una carta" (see AssignmentOverride.notLetter).
+ * @param {Pick<Letter, 'flags'>} letter
+ * @returns {boolean}
+ */
+export function isNotLetter(letter) {
+  return letter.flags.some((flag) => flag.type === FlagType.NOT_A_LETTER);
+}
+
+/**
+ * Mail that is not a letter for anyone: an automatic reply or a manual "no es una carta".
+ * @param {Pick<Letter, 'flags'>} letter
+ * @returns {boolean}
+ */
+export function isNotCounted(letter) {
+  return isAutoReply(letter) || isNotLetter(letter);
+}
+
+/**
+ * A letter that counts as received: not deleted, not an automatic reply and not marked as "no es una carta".
  * @param {Pick<Letter, 'deletedAt' | 'flags'>} letter
  * @returns {boolean}
  */
 export function isLetterCounted(letter) {
-  return isLetterActive(letter) && !isAutoReply(letter);
+  return isLetterActive(letter) && !isNotCounted(letter);
 }
 
 /**

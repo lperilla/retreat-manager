@@ -8,6 +8,7 @@ export const FLAG_LABELS = Object.freeze({
   ATTACHMENT_ONLY: 'Solo adjuntos',
   MULTI_RECIPIENT: 'Varios destinatarios',
   HAS_ATTACHMENTS: 'Con adjuntos',
+  NOT_A_LETTER: 'No es una carta',
 });
 
 /** Informational flags are shown in grey; the rest are warnings. */

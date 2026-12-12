@@ -75,6 +75,10 @@ export const api = {
   reviewQueue: () => request('/api/review'),
   assign: (/** @type {string} */ messageId, /** @type {string[]} */ participantIds) =>
     request(`/api/review/${encodeURIComponent(messageId)}/assign`, { method: 'POST', body: { participantIds } }),
+  markNotLetter: (/** @type {string[]} */ messageIds) =>
+    request('/api/review/not-letter', { method: 'POST', body: { messageIds } }),
+  markIsLetter: (/** @type {string[]} */ messageIds) =>
+    request('/api/review/is-letter', { method: 'POST', body: { messageIds } }),
   unassign: (/** @type {string} */ messageId) =>
     request(`/api/review/${encodeURIComponent(messageId)}/unassign`, { method: 'POST' }),
   resetAssignment: (/** @type {string} */ messageId) =>

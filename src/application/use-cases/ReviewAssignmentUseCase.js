@@ -1,11 +1,11 @@
 import { AssignmentStatus } from '../../domain/constants.js';
 import { createAssignmentOverride } from '../../domain/entities/AssignmentOverride.js';
-import { isAutoReply } from '../../domain/entities/Letter.js';
+import { isAutoReply, isNotCounted, isNotLetter } from '../../domain/entities/Letter.js';
 import { indexParticipantsById } from '../../domain/entities/Participant.js';
 import { AppError } from '../../domain/errors.js';
 import { applyAssignmentOverride } from '../../domain/services/assignment.js';
 import { resolveSelection } from '../../domain/services/batchSelection.js';
-import { withMultiRecipientFlag } from '../../domain/services/heuristics.js';
+import { withMultiRecipientFlag, withNotLetterFlag } from '../../domain/services/heuristics.js';
 import { detectRecipientHints } from '../../domain/services/recipientHints.js';
 import { cleanForAnalysis, normalizeText } from '../../domain/services/text.js';
 import { presentLetter } from '../services/presenters.js';
@@ -53,13 +53,15 @@ export class ReviewAssignmentUseCase {
       this.#letters.findAll(),
       this.#participants.findAll(),
     ]);
-    // Automatic replies (confirmed by header) are not letters for anyone: listed apart, never in the queue.
-    const letters = needingReview.filter((letter) => !isAutoReply(letter));
-    const all = everything.filter((letter) => !isAutoReply(letter));
-    const autoReplies = everything.filter((letter) => !letter.deletedAt && isAutoReply(letter));
+    // Automatic replies (confirmed by header) and mail marked "No es una carta" are not letters for anyone: listed apart, never in the queue.
+    const letters = needingReview.filter((letter) => !isNotCounted(letter));
+    const all = everything.filter((letter) => !isNotCounted(letter));
+    const autoReplies = everything.filter((letter) => !letter.deletedAt && isAutoReply(letter) && !isNotLetter(letter));
+    const notLetters = everything.filter((letter) => !letter.deletedAt && isNotLetter(letter));
     const participantsById = indexParticipantsById(participants);
     const byDate = (/** @type {any} */ a, /** @type {any} */ b) => a.receivedAt.getTime() - b.receivedAt.getTime();
     autoReplies.sort(byDate);
+    notLetters.sort(byDate);
     const unassigned = all
       .filter((letter) => !letter.deletedAt && letter.assignment.status === AssignmentStatus.UNASSIGNED)
       .sort(byDate);
@@ -86,6 +88,7 @@ export class ReviewAssignmentUseCase {
       unassigned: { total: unassigned.length, letters: unassigned.map(withHint) },
       withdrawn: { total: withdrawn.length, letters: withdrawn.map((letter) => presentLetter(letter, { participantsById })) },
       autoReplies: { total: autoReplies.length, letters: autoReplies.map((letter) => presentLetter(letter, { participantsById })) },
+      notLetters: { total: notLetters.length, letters: notLetters.map((letter) => presentLetter(letter, { participantsById })) },
     };
   }
 
@@ -109,20 +112,86 @@ export class ReviewAssignmentUseCase {
   }
 
   /**
-   * Removes the manual decision and lets the heuristics decide again.
+   * Removes the manual decision (including "No es una carta") and lets the heuristics decide again.
    * @param {{ messageId: string, actor?: string }} input
    */
   async resetToAutomatic(input) {
-    const letter = await this.#requireLetter(input?.messageId);
-    const participants = await this.#participants.findAll();
-    await this.#overrides.delete(letter.messageId);
-    const assignment = this.#strategy.assign(
-      { subject: letter.subject, body: letter.cleanBody, from: letter.from },
-      participants,
-    );
-    const view = await this.#applyAssignment(letter, assignment, participants);
-    await this.#changes?.record({ actor: input?.actor, action: 'assignment.reset', messageIds: [letter.messageId], participantIds: assignment.participantIds });
+    const [view] = await this.#resetMany([input?.messageId], input?.actor, 'assignment.reset');
     return view;
+  }
+
+  /**
+   * "No es una carta": the mails are not letters. They stop counting and leave the review queue; their Gmail
+   * label is the not-a-letter one (instead of "Revisar") and they move out of the inbox. Manual, never automatic.
+   * @param {{ messageIds: string[], actor?: string }} input
+   */
+  async markNotLetter(input) {
+    const messageIds = requireStringArray(input?.messageIds, 'messageIds', { max: 200 });
+    if (messageIds.length === 0) throw new AppError('VALIDATION_ERROR', 400, undefined, { reason: 'messageIds must not be empty' });
+    const participants = await this.#participants.findAll();
+    const letters = await Promise.all(messageIds.map((id) => this.#requireLetter(id)));
+    const now = this.#clock.now();
+    const updates = [];
+    for (const letter of letters) {
+      const override = createAssignmentOverride({ messageId: letter.messageId, participantIds: [], notLetter: true, updatedAt: now });
+      await this.#overrides.save(override);
+      updates.push({
+        messageId: letter.messageId,
+        assignment: applyAssignmentOverride(letter.assignment, override),
+        flags: withNotLetterFlag(withMultiRecipientFlag(letter.flags, []), true),
+      });
+    }
+    await this.#letters.updateAssignments(updates);
+    await this.#changes?.record({ actor: input?.actor, action: 'letter.notLetter', messageIds: letters.map((l) => l.messageId) });
+    return this.#present(letters.map((l) => l.messageId), participants);
+  }
+
+  /**
+   * "Sí es una carta": undoes "No es una carta"; the heuristics decide the assignment again and the mail
+   * returns to the inbox with its usual labels.
+   * @param {{ messageIds: string[], actor?: string }} input
+   */
+  async unmarkNotLetter(input) {
+    const messageIds = requireStringArray(input?.messageIds, 'messageIds', { max: 200 });
+    if (messageIds.length === 0) throw new AppError('VALIDATION_ERROR', 400, undefined, { reason: 'messageIds must not be empty' });
+    return this.#resetMany(messageIds, input?.actor, 'letter.isLetter');
+  }
+
+  /**
+   * @param {unknown[]} messageIds
+   * @param {unknown} actor
+   * @param {string} action
+   */
+  async #resetMany(messageIds, actor, action) {
+    const letters = await Promise.all(messageIds.map((id) => this.#requireLetter(id)));
+    const participants = await this.#participants.findAll();
+    const updates = [];
+    for (const letter of letters) {
+      await this.#overrides.delete(letter.messageId);
+      const assignment = this.#strategy.assign({ subject: letter.subject, body: letter.cleanBody, from: letter.from }, participants);
+      updates.push({
+        messageId: letter.messageId,
+        assignment,
+        flags: withNotLetterFlag(withMultiRecipientFlag(letter.flags, assignment.participantIds), false),
+      });
+    }
+    await this.#letters.updateAssignments(updates);
+    await this.#changes?.record({ actor, action, messageIds: letters.map((l) => l.messageId) });
+    return this.#present(letters.map((l) => l.messageId), participants);
+  }
+
+  /**
+   * @param {string[]} messageIds
+   * @param {import('../../domain/entities/Participant.js').Participant[]} participants
+   */
+  async #present(messageIds, participants) {
+    const participantsById = indexParticipantsById(participants);
+    const views = [];
+    for (const id of messageIds) {
+      const letter = await this.#letters.findById(id);
+      if (letter) views.push(presentLetter(letter, { participantsById }));
+    }
+    return views;
   }
 
   /**
@@ -151,7 +220,8 @@ export class ReviewAssignmentUseCase {
    * @param {import('../../domain/entities/Participant.js').Participant[]} participants
    */
   async #applyAssignment(letter, assignment, participants) {
-    const flags = withMultiRecipientFlag(letter.flags, assignment.participantIds);
+    // A manual assignment (or the reset) always replaces a previous "No es una carta" decision.
+    const flags = withNotLetterFlag(withMultiRecipientFlag(letter.flags, assignment.participantIds), false);
     await this.#letters.updateAssignments([{ messageId: letter.messageId, assignment, flags }]);
     const updated = await this.#letters.findById(letter.messageId);
     return presentLetter(updated ?? letter, { participantsById: indexParticipantsById(participants) });

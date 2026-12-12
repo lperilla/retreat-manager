@@ -309,6 +309,7 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
     logger,
     prefix: config.gmail.labels.participantPrefix,
     printedLabel: config.gmail.labels.printedLabel,
+    notLetterLabel: config.gmail.labels.notLetterLabel,
     moveEnabled: config.gmail.labels.moveEnabled,
   });
   // Letter counts spreadsheet (opt-in, like the labels: it needs its own Google permission).
@@ -380,6 +381,7 @@ export async function createContainer({ config = loadConfig(), role = 'cli', ove
       labelStateRepository,
       prefix: config.gmail.labels.participantPrefix,
       printedLabel: config.gmail.labels.printedLabel,
+      notLetterLabel: config.gmail.labels.notLetterLabel,
       timeZone: config.timeZone,
     }),
     syncMailbox: new SyncMailboxUseCase({

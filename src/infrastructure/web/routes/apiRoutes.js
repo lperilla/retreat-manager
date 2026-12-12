@@ -163,6 +163,14 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
     res.json(await useCases().reviewAssignment.resetToAutomatic({ messageId: req.params.messageId, actor: actorOf(req) }));
   });
 
+  router.post('/review/not-letter', async (req, res) => {
+    res.json({ letters: await useCases().reviewAssignment.markNotLetter({ messageIds: req.body?.messageIds, actor: actorOf(req) }) });
+  });
+
+  router.post('/review/is-letter', async (req, res) => {
+    res.json({ letters: await useCases().reviewAssignment.unmarkNotLetter({ messageIds: req.body?.messageIds, actor: actorOf(req) }) });
+  });
+
   router.post('/assignments/recompute', async (_req, res) => {
     res.json(await useCases().recomputeAssignments.execute());
   });
@@ -275,7 +283,7 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
     const before = current.gmail.labels;
     const after = next.gmail.labels;
     const labelsChanged =
-      after.enabled && (!before.enabled || before.participantPrefix !== after.participantPrefix || before.printedLabel !== after.printedLabel || before.moveEnabled !== after.moveEnabled);
+      after.enabled && (!before.enabled || before.participantPrefix !== after.participantPrefix || before.printedLabel !== after.printedLabel || before.notLetterLabel !== after.notLetterLabel || before.moveEnabled !== after.moveEnabled);
     const labelsUpdating = reloaded && labelsChanged;
     if (labelsUpdating) {
       runtime.container.useCases.syncMailLabels

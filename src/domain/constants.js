@@ -44,10 +44,13 @@ export const FlagType = Object.freeze({
   ATTACHMENT_ONLY: 'ATTACHMENT_ONLY',
   MULTI_RECIPIENT: 'MULTI_RECIPIENT',
   HAS_ATTACHMENTS: 'HAS_ATTACHMENTS',
+  /** Manual decision (never a heuristic): the mail is not a letter. */
+  NOT_A_LETTER: 'NOT_A_LETTER',
 });
 
 /** Stable output order for flags. */
 export const FLAG_ORDER = Object.freeze([
+  FlagType.NOT_A_LETTER,
   FlagType.AUTO_REPLY,
   FlagType.NEWSLETTER_OR_BULK,
   FlagType.MAILER_DAEMON,

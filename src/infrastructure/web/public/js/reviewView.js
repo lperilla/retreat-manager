@@ -92,6 +92,14 @@ function reviewActions(letter) {
     h('button', {
       type: 'button',
       class: 'btn btn-sm btn-link text-body-secondary text-decoration-none',
+      text: 'No es una carta',
+      title: 'Etiquetarlo en Gmail como «no es una carta» y sacarlo de la bandeja de entrada',
+      onClick: (/** @type {Event} */ event) =>
+        void act(() => api.markNotLetter([letter.messageId]), 'Marcado como «No es una carta».', /** @type {HTMLButtonElement} */ (event.currentTarget)),
+    }),
+    h('button', {
+      type: 'button',
+      class: 'btn btn-sm btn-link text-body-secondary text-decoration-none',
       text: 'Dejar sin asignar',
       onClick: (/** @type {Event} */ event) =>
         void act(() => api.unassign(letter.messageId), 'La carta queda sin asignar.', /** @type {HTMLButtonElement} */ (event.currentTarget)),
@@ -112,6 +120,14 @@ function unassignedActions(letter) {
       class: 'btn btn-sm btn-outline-primary',
       text: 'Asignar…',
       onClick: () => openAssignModal(letter, () => emit('data-changed')),
+    }),
+    h('button', {
+      type: 'button',
+      class: 'btn btn-sm btn-link text-body-secondary text-decoration-none',
+      text: 'No es una carta',
+      title: 'Etiquetarlo en Gmail como «no es una carta» y sacarlo de la bandeja de entrada',
+      onClick: (/** @type {Event} */ event) =>
+        void act(() => api.markNotLetter([letter.messageId]), 'Marcado como «No es una carta».', /** @type {HTMLButtonElement} */ (event.currentTarget)),
     }),
     h('button', {
       type: 'button',
@@ -170,6 +186,34 @@ function renderAutoReplies(autoReplies) {
   replaceChildren($('#autoreply-list'), (autoReplies?.letters ?? []).map((/** @type {any} */ letter) => letterCard(letter, { showStatus: false })));
 }
 
+/**
+ * @param {{ total: number, letters: any[] } | undefined} notLetters
+ */
+function renderNotLetters(notLetters) {
+  const total = notLetters?.total ?? 0;
+  $('#notletter-section').hidden = total === 0;
+  $('#notletter-count').textContent = total === 0 ? '' : lettersLabel(total);
+  replaceChildren(
+    $('#notletter-list'),
+    (notLetters?.letters ?? []).map((/** @type {any} */ letter) =>
+      letterCard(letter, {
+        showStatus: false,
+        actionsWhenOpen: true,
+        actions: [
+          h('button', {
+            type: 'button',
+            class: 'btn btn-sm btn-outline-primary',
+            text: 'Sí es una carta',
+            title: 'Deshacer: vuelve a la bandeja de entrada y se le quita la etiqueta',
+            onClick: (/** @type {Event} */ event) =>
+              void act(() => api.markIsLetter([letter.messageId]), 'Vuelve a contar como carta.', /** @type {HTMLButtonElement} */ (event.currentTarget)),
+          }),
+        ],
+      }),
+    ),
+  );
+}
+
 export async function loadReview() {
   const queue = await api.reviewQueue();
   $('#review-count').textContent = queue.total === 0 ? '' : lettersLabel(queue.total);
@@ -179,6 +223,7 @@ export async function loadReview() {
   renderUnassigned(queue.unassigned);
   renderWithdrawn(queue.withdrawn);
   renderAutoReplies(queue.autoReplies);
+  renderNotLetters(queue.notLetters);
   replaceChildren(
     $('#review-toggle-all'),
     queue.total + (queue.unassigned?.total ?? 0) > 1 ? letterToggleAllButtons(() => $('#view-review')) : null,

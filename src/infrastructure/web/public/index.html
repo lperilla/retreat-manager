@@ -303,6 +303,12 @@
         <p class="small text-body-secondary mb-2">Mensajes automáticos («fuera de la oficina», etc.). No cuentan como cartas, no llevan etiquetas y no salen en los lotes de impresión.</p>
         <div id="autoreply-list" class="letter-list"></div>
       </section>
+
+      <section id="notletter-section" class="mt-4" aria-labelledby="notletter-title" hidden>
+        <h2 class="section-title mb-1" id="notletter-title">No son cartas <span class="fw-normal" id="notletter-count"></span></h2>
+        <p class="small text-body-secondary mb-2">Correos que marcaste como «No es una carta». No cuentan, no salen en los lotes de impresión y, con las etiquetas de Gmail activadas, se etiquetan aparte y salen de la bandeja de entrada.</p>
+        <div id="notletter-list" class="letter-list"></div>
+      </section>
     </section>
 
     <!-- Sync history -->
@@ -398,6 +404,10 @@
               <div class="col-md-6">
                 <label class="form-label" for="set-printedLabel">Etiqueta de cartas impresas</label>
                 <input type="text" class="form-control" id="set-printedLabel" maxlength="100" autocomplete="off">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="set-notLetterLabel">Etiqueta de correos que no son cartas</label>
+                <input type="text" class="form-control" id="set-notLetterLabel" maxlength="100" autocomplete="off">
               </div>
             </div>
             </section>

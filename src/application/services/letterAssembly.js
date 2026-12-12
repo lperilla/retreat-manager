@@ -4,7 +4,7 @@
  */
 import { createLetter } from '../../domain/entities/Letter.js';
 import { AppError } from '../../domain/errors.js';
-import { computeFlags } from '../../domain/services/heuristics.js';
+import { computeFlags, withNotLetterFlag } from '../../domain/services/heuristics.js';
 
 /**
  * @param {import('../ports/MailSourcePort.js').IncomingMessage} message
@@ -42,6 +42,6 @@ export function assembleLetter(message, { participants, override = null, strateg
     formattedBody: message.formattedBody ?? null,
     attachments,
     assignment,
-    flags,
+    flags: withNotLetterFlag(flags, override?.notLetter === true),
   });
 }

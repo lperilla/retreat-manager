@@ -106,6 +106,8 @@ export class GmailLabelService {
    * @returns {Promise<string>} Label id (existing or just created).
    */
   async #ensure(name) {
+    // The inbox is a system label: it always exists and is addressed by its id.
+    if (name === 'INBOX') return name;
     // A nested name ("Parent/Child") only shows under its parent in Gmail if the parent exists: create it first.
     const slash = name.lastIndexOf('/');
     if (slash > 0) await this.#ensure(name.slice(0, slash));

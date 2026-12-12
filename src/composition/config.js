@@ -15,7 +15,7 @@ const PERSISTENCE_KINDS = Object.freeze(['mongo', 'json', 'sqlite']);
  * @property {string|null} accessToken
  * @property {boolean} demoMode
  * @property {{ minConfidence: number, bodyScanChars: number }} assignment
- * @property {{ query: string, labelId: string | null, startDate: string | null, startAt: Date | null, credentialsPath: string, tokenPath: string, concurrency: number, requestsPerSecond: number, labels: { enabled: boolean, participantPrefix: string, printedLabel: string, moveEnabled: boolean } }} gmail
+ * @property {{ query: string, labelId: string | null, startDate: string | null, startAt: Date | null, credentialsPath: string, tokenPath: string, concurrency: number, requestsPerSecond: number, labels: { enabled: boolean, participantPrefix: string, printedLabel: string, notLetterLabel: string, moveEnabled: boolean } }} gmail
  *           `startDate` (YYYY-MM-DD, local day in `timeZone`) → `startAt`: first instant of that day.
  * @property {{ enabled: boolean, statePath: string }} letterSheet  Optional Google Sheet with the letters received and printed per participant; `statePath` remembers its id.
  * @property {{ coverNotes: boolean }} print  `coverNotes`: also print the e-mail sheet of letters whose text only accompanies a PDF, Word or ODT attachment.
@@ -174,6 +174,7 @@ export function loadConfig(env = process.env, { rootDir = process.cwd() } = {}) 
         enabled: bool(env, 'GMAIL_LABELS_ENABLED', false),
         participantPrefix: labelName('GMAIL_LABEL_PREFIX', optionalText(env, 'GMAIL_LABEL_PREFIX', '')),
         printedLabel: labelName('GMAIL_PRINTED_LABEL', text(env, 'GMAIL_PRINTED_LABEL', 'Impreso')),
+        notLetterLabel: labelName('GMAIL_NOT_LETTER_LABEL', text(env, 'GMAIL_NOT_LETTER_LABEL', 'No son cartas')),
         moveEnabled: bool(env, 'GMAIL_MOVE_ENABLED', false),
       }),
     }),

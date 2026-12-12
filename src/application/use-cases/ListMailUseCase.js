@@ -42,6 +42,7 @@ export class ListMailUseCase {
   #states;
   #prefix;
   #printedLabel;
+  #notLetterLabel;
   #timeZone;
 
   /**
@@ -52,16 +53,18 @@ export class ListMailUseCase {
    *   labelStateRepository: import('../ports/LabelStateRepositoryPort.js').LabelStateRepositoryPort,
    *   prefix: string,
    *   printedLabel: string,
+   *   notLetterLabel?: string,
    *   timeZone: string,
    * }} deps
    */
-  constructor({ letterStore, participantRepository, printStatusRepository, labelStateRepository, prefix, printedLabel, timeZone }) {
+  constructor({ letterStore, participantRepository, printStatusRepository, labelStateRepository, prefix, printedLabel, notLetterLabel = '', timeZone }) {
     this.#letters = letterStore;
     this.#participants = participantRepository;
     this.#printStatuses = printStatusRepository;
     this.#states = labelStateRepository;
     this.#prefix = prefix;
     this.#printedLabel = printedLabel;
+    this.#notLetterLabel = notLetterLabel;
     this.#timeZone = timeZone;
   }
 
@@ -117,7 +120,7 @@ export class ListMailUseCase {
       if (until && letter.receivedAt >= until) continue;
       if (senderKey && !normalizeText(letter.from).includes(senderKey)) continue;
       if (attachmentsFilter !== undefined && letter.attachments.length > 0 !== attachmentsFilter) continue;
-      const desired = desiredLabels({ letter, participantsById, printStatusById, prefix: this.#prefix });
+      const desired = desiredLabels({ letter, participantsById, printStatusById, prefix: this.#prefix, notLetterLabel: this.#notLetterLabel });
       if (printedFilter !== undefined && desired.printed !== printedFilter) continue;
       const state = stateById.get(letter.messageId) ?? null;
       const applied = [...(state?.labels ?? []), ...(state?.printed ? [state.printedLabel ?? this.#printedLabel] : [])];

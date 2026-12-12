@@ -149,9 +149,27 @@ export function computeFlags(input, { signatureOnlyMaxChars = DEFAULTS.SIGNATURE
 }
 
 /**
+ * Adds or removes the manual NOT_A_LETTER flag, keeping all other flags.
+ * @param {ReadonlyArray<import('../entities/Letter.js').LetterFlag>} flags
+ * @param {boolean} notLetter
+ * @returns {ReadonlyArray<Readonly<import('../entities/Letter.js').LetterFlag>>}
+ */
+export function withNotLetterFlag(flags, notLetter) {
+  const others = flags.filter((flag) => flag.type !== FlagType.NOT_A_LETTER);
+  const next = notLetter
+    ? [...others, { type: FlagType.NOT_A_LETTER, confidence: 1, reason: 'Marcado a mano como «No es una carta»' }]
+    : others;
+  return Object.freeze(
+    [...next]
+      .sort((a, b) => FLAG_ORDER.indexOf(a.type) - FLAG_ORDER.indexOf(b.type))
+      .map((flag) => createFlag(flag)),
+  );
+}
+
+/**
  * Updates the MULTI_RECIPIENT flag after a manual override or a recomputation, keeping all
  * other flags (header-based flags cannot be recomputed without the original message).
- * @param {ReadonlyArray<import('../entities/Letter.js').LetterFlag>} flags
+ * @param {ReadonlyArray<Readonly<import('../entities/Letter.js').LetterFlag>>} flags
  * @param {readonly string[]} participantIds
  * @returns {ReadonlyArray<Readonly<import('../entities/Letter.js').LetterFlag>>}
  */
