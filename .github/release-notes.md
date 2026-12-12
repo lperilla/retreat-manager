@@ -1,8 +1,12 @@
 ## Novedades
 
-- **Arreglo de las etiquetas de Gmail:** en Gmail en español, la etiqueta `Recibidos` coincide con el nombre de la bandeja de entrada y Gmail la rechazaba (`Invalid label name`), lo que bloqueaba el etiquetado de todas las cartas. Ya no se crea esa etiqueta: las cartas sin participante identificado se quedan en la bandeja de entrada y llevan solo **Revisar** si esperan a una persona.
-- **Respuestas automáticas fuera de las cartas:** un mensaje que Gmail marca como automático por cabecera («fuera de la oficina», etc.) ya no cuenta como carta: no suma en los totales, no entra en «Por revisar», no sale en los lotes de impresión ni en la hoja de Drive y no recibe etiquetas. No se borra: aparece en **Por revisar → Respuestas automáticas**. Si solo lo sugiere el asunto, sigue siendo un aviso y la carta cuenta con normalidad.
-- **Desglose de las cartas recibidas:** la tarjeta «Cartas recibidas» indica cuántas son de participantes activos, cuántas de participantes dados de baja y cuántas aún no tienen destinatario.
+- **Cartas externas:** cada participante tiene un contador de cartas que no llegan por el buzón (en mano, correo postal…). Se registra en **Cartas** con los botones − y +, y se suma al total. El listado distingue **Del buzón**, **Externas** y **Total**; los indicadores «Más», «Menos», «Pocas» y «Sin cartas» cuentan el total.
+- **Nuevos indicadores en el Dashboard:** cartas del buzón de participantes activos, cartas externas y el total de ambas. Junto al nombre de cada participante se ve su mesa.
+- **«No es una carta»:** los correos que no son cartas se marcan a mano, se etiquetan en Gmail y salen de la bandeja de entrada; se pueden devolver con «Sí es una carta».
+- **Lectura completa del buzón más rápida:** lista todos los correos, descarga solo los nuevos y retira del sistema los que ya no están en Gmail. Hay una opción para volver a descargar también las ya guardadas.
+- **Modo claro, oscuro o del sistema** en la barra superior.
+- **Botones con iconos** y estilos coherentes (principal, secundario, cancelar, eliminar) en toda la aplicación.
+- **Logo del retiro** en la cabecera, **Configuración** dividida en secciones e **impresión** de adjuntos con cada documento en su propia hoja.
 
 ## Qué descargar
 
@@ -29,10 +33,8 @@ Solo se instala en **un ordenador, el servidor**. Los demás entran con el naveg
 
 ## Estado de esta versión
 
-- Probado con la batería de tests automáticos.
-- Las etiquetas de Gmail (crear, aplicar e inicializar) se han comprobado con un buzón real. Las respuestas automáticas y el desglose de bajas solo con tests.
+- Probado con la batería de tests automáticos y a mano en el uso diario de la aplicación.
 - Si Gmail envía una carta a spam y la rescatas a la bandeja de entrada, la búsqueda normal no la ve: usa **Volver a leer todo el buzón** en el menú de sincronizar.
-- Pendiente de probar a mano: instalación en Linux.
 
 ## Comprobar la descarga (SHA-256)
 
