@@ -126,6 +126,9 @@ export function createParticipantsRouter({ runtime }) {
   router.put('/participants/:id/attendance', async (req, res) => {
     res.json(await participants().setAttendance(req.params.id, { confirmed: req.body?.confirmed }));
   });
+  router.put('/participants/:id/handwritten-letters', async (req, res) => {
+    res.json(await participants().setHandwrittenLetters(req.params.id, { count: req.body?.count }));
+  });
   router.post('/participants/:id/reactivate', async (req, res) => {
     res.json(await participants().reactivate(req.params.id));
   });

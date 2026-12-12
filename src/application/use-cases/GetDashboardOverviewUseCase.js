@@ -8,11 +8,12 @@ import { presentParticipantRef, toIso } from '../services/presenters.js';
 import { buildSyncStatusView } from '../services/syncStatusView.js';
 import { oneOf } from '../services/validation.js';
 
-/** Directory filters ("con cartas", "sin cartas", "pendiente", "impresa", "con avisos", "con novedades"). */
+/** Directory filters ("con cartas", "sin cartas", "pocas cartas", "pendiente", "impresa", "con avisos", "con novedades"). */
 export const DIRECTORY_FILTERS = Object.freeze([
   'all',
   'with-letters',
   'without-letters',
+  'few-letters',
   'pending',
   'printed',
   'with-warnings',
@@ -26,7 +27,9 @@ export const DIRECTORY_SORTS = Object.freeze(['name', 'count']);
  * @property {string}      participantId
  * @property {string}      displayName
  * @property {string[]}    aliases
- * @property {number}      letterCount
+ * @property {number}      letterCount  Digital letters (the ones that can be printed).
+ * @property {number}      handwrittenCount  Handwritten letters registered by staff.
+ * @property {number}      totalCount  letterCount + handwrittenCount.
  * @property {number}      newCount
  * @property {number}      warningCount
  * @property {string}      printStatus  'pending' | 'printed' (pending while any letter is not printed)
@@ -37,8 +40,10 @@ export const DIRECTORY_SORTS = Object.freeze(['name', 'count']);
 /** @type {Record<string, (row: DirectoryRow) => boolean>} */
 const FILTER_PREDICATES = {
   all: () => true,
+  // "With letters" stays digital: it feeds the print batches, and handwritten letters are not printed.
   'with-letters': (row) => row.letterCount > 0,
-  'without-letters': (row) => row.letterCount === 0,
+  'without-letters': (row) => row.totalCount === 0,
+  'few-letters': (row) => row.totalCount < DEFAULTS.FEW_LETTERS_THRESHOLD,
   pending: (row) => row.printStatus === PrintStatusValue.PENDING,
   printed: (row) => row.printStatus === PrintStatusValue.PRINTED,
   'with-warnings': (row) => row.warningCount > 0,
@@ -111,6 +116,8 @@ export class GetDashboardOverviewUseCase {
         displayName: stats.displayName,
         aliases: [...(participantsById.get(stats.participantId)?.aliases ?? [])],
         letterCount: stats.letterCount,
+        handwrittenCount: stats.handwrittenCount,
+        totalCount: stats.totalCount,
         newCount: stats.newCount,
         warningCount: stats.warningCount,
         printStatus: print.status,
@@ -133,6 +140,8 @@ export class GetDashboardOverviewUseCase {
     return {
       kpis: {
         totalLetters: summary.totalLetters,
+        handwrittenLetters: summary.handwrittenLetters,
+        grandTotalLetters: summary.totalLetters + summary.handwrittenLetters,
         lettersOfActive: summary.lettersOfActive,
         lettersOfWithdrawn: summary.lettersOfWithdrawn,
         participantCount: summary.participantCount,
@@ -141,6 +150,8 @@ export class GetDashboardOverviewUseCase {
         mostLetters: { count: summary.mostLetters.count, participants: refs(summary.mostLetters.participantIds) },
         fewestLetters: { count: summary.fewestLetters.count, participants: refs(summary.fewestLetters.participantIds) },
         zeroLetterParticipants: refs(summary.zeroLetterParticipantIds),
+        fewLetterParticipants: refs(summary.fewLetterParticipantIds),
+        fewLettersThreshold: DEFAULTS.FEW_LETTERS_THRESHOLD,
         reviewQueueSize: summary.reviewQueueSize,
         unassignedCount: summary.unassignedCount,
         newLettersCount: summary.newLettersCount,

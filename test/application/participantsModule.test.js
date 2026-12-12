@@ -110,6 +110,38 @@ describe('ParticipantsUseCase (participants module)', () => {
     assert.equal(updated.participant.identityDocument.number, 'Y1234567X');
   });
 
+  it('keeps a handwritten letters counter per participant: never negative, persisted and added to the total', async () => {
+    const { container } = await seeded();
+    const participants = container.useCases.participants;
+    const before = (await participants.list()).participants.find((p) => p.id === 'juan-perez');
+    assert.deepEqual([before.letterCount, before.handwrittenCount, before.totalLetters], [1, 0, 1]);
+
+    const updated = await participants.setHandwrittenLetters('juan-perez', { count: 3 });
+    assert.deepEqual([updated.participant.letterCount, updated.participant.handwrittenCount, updated.participant.totalLetters], [1, 3, 4]);
+    // Same value again changes nothing; going down works; the profile fields are untouched.
+    assert.equal((await participants.setHandwrittenLetters('juan-perez', { count: 3 })).participant.totalLetters, 4);
+    assert.equal((await participants.setHandwrittenLetters('juan-perez', { count: 0 })).participant.totalLetters, 1);
+    await participants.setHandwrittenLetters('juan-perez', { count: 2 });
+    assert.equal((await participants.get({ id: 'juan-perez' })).handwrittenCount, 2);
+    assert.equal((await participants.update('juan-perez', { ...COMPLETE, notes: 'Nota' })).participant.handwrittenCount, 2);
+
+    for (const count of [-1, 1.5, '2', null, undefined, 1000]) {
+      await assert.rejects(participants.setHandwrittenLetters('juan-perez', { count }), { code: 'INVALID_HANDWRITTEN_COUNT' });
+    }
+    await assert.rejects(participants.setHandwrittenLetters('nadie', { count: 1 }), { code: 'PARTICIPANT_NOT_FOUND' });
+  });
+
+  it('filters by few letters and orders by the total (digital + handwritten)', async () => {
+    const { container } = await seeded();
+    const participants = container.useCases.participants;
+    await participants.setHandwrittenLetters('juan-perez', { count: 5 });
+    const few = await participants.list({ filter: 'fewLetters' });
+    assert.equal(few.participants.some((p) => p.id === 'juan-perez'), false);
+    assert.equal(few.counts.fewLetters, few.participants.length);
+    const ordered = await participants.list({ sort: 'letters', dir: 'desc' });
+    assert.equal(ordered.participants[0].id, 'juan-perez');
+  });
+
   it('confirms attendance (with date), filters by it and does not allow it for withdrawn participants', async () => {
     const { container, clock } = await seeded();
     const participants = container.useCases.participants;

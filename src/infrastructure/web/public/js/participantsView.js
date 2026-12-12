@@ -23,6 +23,7 @@ const FILTERS = Object.freeze([
   ['noTable', 'Sin mesa'],
   ['confirmed', 'Asistencia confirmada'],
   ['unconfirmed', 'Sin confirmar'],
+  ['fewLetters', 'Pocas cartas'],
 ]);
 
 const MISSING_LABELS = Object.freeze({
@@ -40,6 +41,9 @@ const DIETARY_GROUPS = Object.freeze([
 
 const DATE_FORMAT = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const INSTANT_FORMAT = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Most handwritten letters the server accepts for one participant. */
+const MAX_HANDWRITTEN = 999;
 
 /** Retreat logo: longest side in pixels and maximum data URL length (the server accepts up to 90 000). */
 const LOGO_MAX_SIDE = 256;
@@ -59,7 +63,9 @@ const PEOPLE_COLUMNS = Object.freeze([
   ['Mesa', '', 'table'],
   ['Alimentación', COL_LG, null],
   ['Accesibilidad', COL_LG, 'accessibility'],
-  ['Cartas', '', 'letters'],
+  ['Digitales', '', null],
+  ['Manuscritas', '', null],
+  ['Total', '', 'letters'],
 ]);
 
 /** List state kept while navigating. */
@@ -370,6 +376,8 @@ function peopleTable(data) {
               ),
               h('td', { class: COL_LG }, p.accessibilityCount > 0 ? h('span', { class: 'badge text-bg-info', text: String(p.accessibilityCount) }) : '—'),
               h('td', {}, h('a', { href: `#/participante/${encodeURIComponent(p.id)}`, text: String(p.letterCount), title: `Ver ${lettersLabel(p.letterCount)}` })),
+              h('td', {}, handwrittenControl(p)),
+              h('td', { class: 'fw-semibold', text: String(p.totalLetters) }),
             ),
           ),
         ),
@@ -423,6 +431,39 @@ function attendanceToggle(p) {
     }),
   );
   return button;
+}
+
+/**
+ * "− 2 +": handwritten letters handed over in person, counted without registering each one.
+ * Every click saves the new total (never below 0) and refreshes the screen.
+ * @param {any} p
+ */
+function handwrittenControl(p) {
+  /** @param {number} delta @param {string} label @param {string} text */
+  const stepButton = (delta, label, text) => {
+    const next = p.handwrittenCount + delta;
+    const button = /** @type {HTMLButtonElement} */ (
+      h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary counter-step', 'aria-label': `${label} a ${p.displayName}`, title: label, text, disabled: next < 0 || next > MAX_HANDWRITTEN })
+    );
+    button.addEventListener('click', () =>
+      void withBusy(button, async () => {
+        try {
+          await api.setHandwrittenLetters(p.id, next);
+          emit('data-changed');
+        } catch (error) {
+          toastError(error);
+        }
+      }),
+    );
+    return button;
+  };
+  return h(
+    'div',
+    { class: 'counter-control', role: 'group', 'aria-label': `Cartas manuscritas de ${p.displayName}` },
+    stepButton(-1, 'Quitar una carta manuscrita', '−'),
+    h('output', { class: 'counter-value', 'aria-live': 'polite', text: String(p.handwrittenCount) }),
+    stepButton(1, 'Añadir una carta manuscrita', '+'),
+  );
 }
 
 /**
@@ -695,6 +736,19 @@ async function renderDetail(p) {
           p.emergencyContacts.length === 0
             ? h('p', { class: 'text-danger mb-0', text: 'Falta una persona de contacto para emergencias.' })
             : h('ul', { class: 'mb-0' }, p.emergencyContacts.map((/** @type {any} */ c) => h('li', { text: `${c.name}${c.relationship ? ` (${c.relationship})` : ''} · ${c.phone}` }))),
+        ),
+      ),
+      section(
+        'Cartas',
+        h(
+          'div',
+          {},
+          dl([
+            ['Digitales', p.letterCount],
+            ['Manuscritas', p.handwrittenCount],
+            ['Total', p.totalLetters],
+          ]),
+          h('div', { class: 'mt-3' }, handwrittenControl(p)),
         ),
       ),
       section('Alimentación', dietary),

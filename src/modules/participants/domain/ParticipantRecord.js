@@ -1,3 +1,4 @@
+import { DEFAULTS } from '../../../domain/constants.js';
 import { AppError } from '../../../domain/errors.js';
 import { optionalDateOnly } from './Retreat.js';
 import {
@@ -46,6 +47,7 @@ import {
  * @property {string|null} notes         Observations for the stay (no diagnoses).
  * @property {string}   status           ParticipantStatus.*
  * @property {Date|null} withdrawnAt
+ * @property {number}   handwrittenLetters  Handwritten letters handed over in person (counter, 0 by default; no sender or content is kept).
  * @property {boolean}  attendanceConfirmed  The participant has confirmed they will attend.
  * @property {Date|null} attendanceConfirmedAt
  * @property {boolean}  nameNeedsReview  Name split automatically from an old single-field name.
@@ -89,6 +91,7 @@ export const FIELD_LABELS = Object.freeze({
   supports: 'Apoyos',
   notes: 'Observaciones',
   status: 'Estado',
+  handwrittenLetters: 'Cartas manuscritas',
 });
 
 /**
@@ -343,6 +346,10 @@ export function createParticipantRecord(props) {
   if (!Object.values(Snoring).includes(snores)) throw invalid('snores', 'valor no válido');
   const status = source.status ?? ParticipantStatus.ACTIVE;
   if (!Object.values(ParticipantStatus).includes(status)) throw invalid('status', 'valor no válido');
+  const handwrittenLetters = source.handwrittenLetters === undefined || source.handwrittenLetters === null ? 0 : source.handwrittenLetters;
+  if (!Number.isInteger(handwrittenLetters) || handwrittenLetters < 0 || handwrittenLetters > DEFAULTS.MAX_HANDWRITTEN_LETTERS) {
+    throw invalid('handwrittenLetters', `debe ser un número entero entre 0 y ${DEFAULTS.MAX_HANDWRITTEN_LETTERS}`);
+  }
   const createdAt = requiredInstant(source.createdAt, 'createdAt');
 
   return Object.freeze({
@@ -368,6 +375,7 @@ export function createParticipantRecord(props) {
     status,
     withdrawnAt: status === ParticipantStatus.WITHDRAWN && source.withdrawnAt ? requiredInstant(source.withdrawnAt, 'withdrawnAt') : null,
     nameNeedsReview: source.nameNeedsReview === true,
+    handwrittenLetters,
     attendanceConfirmed: source.attendanceConfirmed === true,
     attendanceConfirmedAt: source.attendanceConfirmed === true && source.attendanceConfirmedAt ? requiredInstant(source.attendanceConfirmedAt, 'attendanceConfirmedAt') : null,
     createdAt,

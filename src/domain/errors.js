@@ -38,6 +38,7 @@ export const ERROR_MESSAGES = Object.freeze({
   INVALID_PRINT_STATUS: 'El estado de impresión no es válido.',
   EMPTY_SELECTION: 'Selecciona al menos un participante.',
   PRINT_ONE_PARTICIPANT: 'La impresión se hace de un participante cada vez. Para varios, usa Exportar.',
+  INVALID_HANDWRITTEN_COUNT: 'La cantidad de cartas manuscritas debe ser un número entero de 0 a 999.',
   SYNC_IN_PROGRESS: 'Ya hay una sincronización en curso.',
   SYNC_COOLDOWN: 'Espera unos segundos antes de volver a sincronizar.',
   SYNC_MASS_DELETE_SUSPECT: 'La lectura del buzón devuelve muchas menos cartas de las que hay guardadas, así que no se ha aplicado. Revisa la búsqueda o la etiqueta de Gmail y vuelve a intentarlo.',

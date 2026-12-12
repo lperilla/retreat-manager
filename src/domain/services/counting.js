@@ -1,12 +1,13 @@
 /**
  * Counting rules:
- * - total letters, participants with >= 1 letter, participants with 0;
+ * - total letters, participants with >= 1 letter, participants with 0 (handwritten letters count too:
+ *   a participant's total is digital + handwritten; `letterCount` stays digital only);
  * - "most" and "fewest" return ALL tied participants; "fewest" includes 0-letter participants;
  * - soft-deleted letters and automatic replies (confirmed by header) are excluded from every count;
  * - NEEDS_REVIEW / UNASSIGNED letters count for nobody (but are part of the total);
  * - letters are deduplicated by messageId.
  */
-import { AssignmentStatus } from '../constants.js';
+import { AssignmentStatus, DEFAULTS } from '../constants.js';
 import { compareParticipantsByName } from '../entities/Participant.js';
 import {
   assignedParticipantIds,
@@ -44,6 +45,8 @@ export function computeParticipantStats(participants, letters) {
       participantId: participant.id,
       displayName: participant.displayName,
       letterCount: 0,
+      handwrittenCount: participant.handwrittenLetters ?? 0,
+      totalCount: participant.handwrittenLetters ?? 0,
       newCount: 0,
       warningCount: 0,
     });
@@ -55,6 +58,7 @@ export function computeParticipantStats(participants, letters) {
       const entry = stats.get(participantId);
       if (!entry) continue;
       entry.letterCount += 1;
+      entry.totalCount += 1;
       if (isNew) entry.newCount += 1;
       if (warned) entry.warningCount += 1;
     }
@@ -74,10 +78,10 @@ export function computeParticipantStats(participants, letters) {
  */
 function tiedAt(stats, mode) {
   if (stats.length === 0) return { count: 0, participantIds: [] };
-  const counts = stats.map((s) => s.letterCount);
+  const counts = stats.map((s) => s.totalCount);
   const target = mode === 'max' ? Math.max(...counts) : Math.min(...counts);
   if (mode === 'max' && target === 0) return { count: 0, participantIds: [] };
-  return { count: target, participantIds: stats.filter((s) => s.letterCount === target).map((s) => s.participantId) };
+  return { count: target, participantIds: stats.filter((s) => s.totalCount === target).map((s) => s.participantId) };
 }
 
 /**
@@ -101,10 +105,13 @@ export function summarizeRetreat({ participants, withdrawnParticipantIds = [], l
     return !ids.some((id) => activeIds.has(id)) && ids.some((id) => withdrawnIds.has(id));
   }).length;
   const perParticipant = computeParticipantStats(participants, active);
-  const zeroLetterParticipantIds = perParticipant.filter((s) => s.letterCount === 0).map((s) => s.participantId);
+  const zeroLetterParticipantIds = perParticipant.filter((s) => s.totalCount === 0).map((s) => s.participantId);
+  const fewLetterParticipantIds = perParticipant.filter((s) => s.totalCount < DEFAULTS.FEW_LETTERS_THRESHOLD).map((s) => s.participantId);
 
   return createRetreatSummary({
     totalLetters: active.length,
+    handwrittenLetters: perParticipant.reduce((sum, s) => sum + s.handwrittenCount, 0),
+    fewLetterParticipantIds,
     lettersOfActive,
     lettersOfWithdrawn,
     participantCount: perParticipant.length,
@@ -124,7 +131,7 @@ export function summarizeRetreat({ participants, withdrawnParticipantIds = [], l
 }
 
 /**
- * Directory sort: by letter count (descending) or alphabetically, both stable.
+ * Directory sort: by total letter count (descending) or alphabetically, both stable.
  * @param {readonly import('../entities/RetreatSummary.js').ParticipantStats[]} stats
  * @param {'count' | 'name'} [sortBy]
  * @returns {import('../entities/RetreatSummary.js').ParticipantStats[]}
@@ -138,6 +145,6 @@ export function sortParticipantStats(stats, sortBy = 'name') {
       { id: a.participantId, displayName: a.displayName },
       { id: b.participantId, displayName: b.displayName },
     );
-  if (sortBy === 'count') return [...stats].sort((a, b) => b.letterCount - a.letterCount || byName(a, b));
+  if (sortBy === 'count') return [...stats].sort((a, b) => b.totalCount - a.totalCount || byName(a, b));
   return [...stats].sort(byName);
 }

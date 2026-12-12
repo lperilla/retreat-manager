@@ -120,7 +120,7 @@ async function createParticipant(event) {
       const { participant, recompute } = result;
       state.participants = [
         ...state.participants,
-        { participantId: participant.id, displayName: participant.displayName, aliases: participant.aliases, letterCount: 0 },
+        { participantId: participant.id, displayName: participant.displayName, aliases: participant.aliases, letterCount: 0, handwrittenCount: 0, totalCount: 0 },
       ];
       current?.selected.add(participant.id);
       /** @type {HTMLInputElement} */ ($('#assign-search')).value = '';

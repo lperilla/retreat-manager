@@ -111,7 +111,7 @@
           <p class="kpi-names"><a href="#/revisar">Revisar cartas</a></p>
         </article>
         <article class="kpi-card" id="home-total">
-          <h2 class="kpi-label">Cartas recibidas</h2>
+          <h2 class="kpi-label">Cartas digitales recibidas</h2>
           <p class="kpi-value"><span class="kpi-number" id="home-total-count">—</span></p>
           <p class="kpi-names" id="home-total-breakdown"></p>
           <p class="kpi-names"><a href="#/cartas">Ver cartas por participante</a></p>
@@ -182,7 +182,7 @@
         </article>
       </div>
       <!-- Who has most, fewest and no letters (the reason the letters are counted). -->
-      <div class="kpis" aria-label="Reparto de cartas" aria-live="polite">
+      <div class="kpis kpis-4" aria-label="Reparto de cartas" aria-live="polite">
         <article class="kpi-card" id="kpi-most">
           <h2 class="kpi-title">Más cartas</h2>
           <p class="kpi-value"><span class="kpi-number" id="kpi-most-count">—</span> <span class="kpi-unit" id="kpi-most-unit"></span></p>
@@ -192,6 +192,12 @@
           <h2 class="kpi-title">Menos cartas</h2>
           <p class="kpi-value"><span class="kpi-number" id="kpi-fewest-count">—</span> <span class="kpi-unit" id="kpi-fewest-unit"></span></p>
           <p class="kpi-names" id="kpi-fewest-names"></p>
+        </article>
+        <article class="kpi-card" id="kpi-few">
+          <h2 class="kpi-title" id="kpi-few-title">Pocas cartas</h2>
+          <p class="kpi-value"><span class="kpi-number" id="kpi-few-count">—</span> <span class="kpi-unit" id="kpi-few-unit"></span></p>
+          <p class="kpi-names" id="kpi-few-names"></p>
+          <div class="kpi-action"><button type="button" class="btn btn-sm btn-link px-0 text-decoration-none" id="kpi-few-filter">Ver en la lista</button></div>
         </article>
         <article class="kpi-card" id="kpi-zero">
           <h2 class="kpi-title">Sin cartas</h2>
@@ -221,7 +227,7 @@
                     <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" id="select-menu">Seleccionar</button>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="select-menu">
                       <li><button class="dropdown-item" type="button" id="select-pending">Pendientes de imprimir</button></li>
-                      <li><button class="dropdown-item" type="button" id="select-with-letters">Con cartas</button></li>
+                      <li><button class="dropdown-item" type="button" id="select-with-letters">Con cartas digitales</button></li>
                       <li><button class="dropdown-item" type="button" id="select-all">Todos</button></li>
                       <li><hr class="dropdown-divider"></li>
                       <li><button class="dropdown-item" type="button" id="select-none">Ninguno</button></li>
@@ -237,6 +243,7 @@
                 <button type="button" class="chip" data-filter="printed" aria-pressed="false">Impresas</button>
                 <button type="button" class="chip" data-filter="with-news" aria-pressed="false">Con novedades</button>
                 <button type="button" class="chip" data-filter="without-letters" aria-pressed="false">Sin cartas</button>
+                <button type="button" class="chip" data-filter="few-letters" aria-pressed="false">Pocas cartas</button>
                 <button type="button" class="chip" data-filter="with-warnings" aria-pressed="false">Con avisos</button>
               </div>
             </div>
@@ -247,7 +254,9 @@
                   <tr>
                     <th scope="col" class="col-check"><span class="visually-hidden">Seleccionar</span></th>
                     <th scope="col">Participante</th>
-                    <th scope="col" class="text-end">Cartas</th>
+                    <th scope="col" class="text-end">Digitales</th>
+                    <th scope="col" class="text-end">Manuscritas</th>
+                    <th scope="col" class="text-end">Total</th>
                     <th scope="col" class="text-end">Impresas</th>
                     <th scope="col">Novedades y avisos</th>
                   </tr>

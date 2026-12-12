@@ -18,6 +18,7 @@ import { AppError } from '../errors.js';
  *           in matching ("José García" for José Antonio García López). Null = displayName only.
  * @property {'active' | 'withdrawn'} status  Withdrawn participants keep their letters, which
  *           are marked "no está en el retiro" and left out of the dashboard and print batches.
+ * @property {number}   handwrittenLetters  Handwritten letters handed over in person (a counter; they are not digital letters).
  */
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -67,11 +68,11 @@ function invalid(reason) {
 
 /**
  * Creates a validated, immutable participant.
- * @param {{ id?: string, displayName: string, aliases?: string[], nameParts?: ParticipantNameParts | null, status?: string }} props
+ * @param {{ id?: string, displayName: string, aliases?: string[], nameParts?: ParticipantNameParts | null, status?: string, handwrittenLetters?: number }} props
  * @returns {Participant}
  */
 export function createParticipant(props) {
-  const { id, displayName, aliases = [], nameParts = null, status = 'active' } = props ?? {};
+  const { id, displayName, aliases = [], nameParts = null, status = 'active', handwrittenLetters = 0 } = props ?? {};
   const name = typeof displayName === 'string' ? cleanName(displayName) : '';
   if (!name) throw invalid('displayName is required');
 
@@ -91,6 +92,7 @@ export function createParticipant(props) {
   }
 
   if (status !== 'active' && status !== 'withdrawn') throw invalid(`unknown status "${status}"`);
+  if (!Number.isInteger(handwrittenLetters) || handwrittenLetters < 0) throw invalid('handwrittenLetters must be a non-negative integer');
   const parts =
     nameParts && typeof nameParts.givenNames === 'string' && nameParts.givenNames.trim()
       ? Object.freeze({
@@ -100,7 +102,7 @@ export function createParticipant(props) {
         })
       : null;
 
-  return Object.freeze({ id: slug, displayName: name, aliases: Object.freeze(cleanAliases), nameParts: parts, status });
+  return Object.freeze({ id: slug, displayName: name, aliases: Object.freeze(cleanAliases), nameParts: parts, status, handwrittenLetters });
 }
 
 /**

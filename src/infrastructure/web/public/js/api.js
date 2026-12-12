@@ -91,6 +91,8 @@ export const api = {
     request(`/api/participants/${encodeURIComponent(id)}`, { method: 'PUT', body }),
   setAttendance: (/** @type {string} */ id, /** @type {boolean} */ confirmed) =>
     request(`/api/participants/${encodeURIComponent(id)}/attendance`, { method: 'PUT', body: { confirmed } }),
+  setHandwrittenLetters: (/** @type {string} */ id, /** @type {number} */ count) =>
+    request(`/api/participants/${encodeURIComponent(id)}/handwritten-letters`, { method: 'PUT', body: { count } }),
   withdrawParticipant: (/** @type {string} */ id) => request(`/api/participants/${encodeURIComponent(id)}/withdraw`, { method: 'POST' }),
   reactivateParticipant: (/** @type {string} */ id) => request(`/api/participants/${encodeURIComponent(id)}/reactivate`, { method: 'POST' }),
   deleteParticipant: (/** @type {string} */ id) => request(`/api/participants/${encodeURIComponent(id)}`, { method: 'DELETE' }),

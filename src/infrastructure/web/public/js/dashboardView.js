@@ -13,13 +13,18 @@ import { toast, toastError } from './ui.js';
 /** @type {Record<string, (row: any) => boolean>} */
 const FILTERS = {
   all: () => true,
+  // "With letters" stays digital: it feeds the print batches (handwritten letters are not printed).
   'with-letters': (row) => row.letterCount > 0,
-  'without-letters': (row) => row.letterCount === 0,
+  'without-letters': (row) => row.totalCount === 0,
+  'few-letters': (row) => row.totalCount < fewLettersThreshold,
   pending: (row) => row.printStatus === 'pending',
   printed: (row) => row.printStatus === 'printed',
   'with-warnings': (row) => row.warningCount > 0,
   'with-news': (row) => row.newCount > 0,
 };
+
+/** Total (digital + handwritten) below which a participant has "few letters"; the server sends the real value. */
+let fewLettersThreshold = 3;
 
 /** Directory filter chosen with the chips. */
 let directoryFilter = 'all';
@@ -38,12 +43,12 @@ function kpiNames(participants, max) {
 }
 
 /**
- * Most letters, fewest letters (among those who have some) and no letters.
+ * Most letters, fewest letters (among those who have some), few letters and no letters (digital + handwritten).
  * @param {any} kpis
  */
 function renderKpis(kpis) {
   const rows = state.participants;
-  const withLetters = rows.filter((row) => row.letterCount > 0);
+  const withLetters = rows.filter((row) => row.totalCount > 0);
   const byName = (/** @type {any} */ a, /** @type {any} */ b) => compareNames(a.displayName, b.displayName);
   const asRefs = (/** @type {any[]} */ list) => list.sort(byName).map((row) => ({ id: row.participantId, displayName: row.displayName }));
 
@@ -52,8 +57,8 @@ function renderKpis(kpis) {
   $('#kpi-most-unit').textContent = most.participants.length > 0 ? (most.count === 1 ? 'carta' : 'cartas') : '';
   replaceChildren($('#kpi-most-names'), most.participants.length > 0 ? kpiNames(most.participants, 4) : 'Todavía no hay cartas asignadas.');
 
-  const min = withLetters.length > 0 ? Math.min(...withLetters.map((row) => row.letterCount)) : 0;
-  const fewest = asRefs(withLetters.filter((row) => row.letterCount === min));
+  const min = withLetters.length > 0 ? Math.min(...withLetters.map((row) => row.totalCount)) : 0;
+  const fewest = asRefs(withLetters.filter((row) => row.totalCount === min));
   const sameAsMost = withLetters.length > 0 && min === most.count;
   $('#kpi-fewest-count').textContent = withLetters.length > 0 ? String(min) : '—';
   $('#kpi-fewest-unit').textContent = withLetters.length > 0 ? (min === 1 ? 'carta' : 'cartas') : '';
@@ -69,6 +74,16 @@ function renderKpis(kpis) {
   $('#kpi-zero-unit').textContent = kpis.participantCount > 0 ? `de ${plural(kpis.participantCount, 'participante', 'participantes')}` : '';
   replaceChildren($('#kpi-zero-names'), clear ? 'Todos tienen al menos una carta.' : kpiNames(zero, 6));
   /** @type {HTMLElement} */ ($('#kpi-zero-filter')).hidden = zero.length === 0;
+
+  fewLettersThreshold = kpis.fewLettersThreshold ?? fewLettersThreshold;
+  const few = kpis.fewLetterParticipants;
+  const fewClear = kpis.participantCount > 0 && few.length === 0;
+  $('#kpi-few').classList.toggle('is-clear', fewClear);
+  $('#kpi-few-title').textContent = `Pocas cartas (menos de ${fewLettersThreshold})`;
+  $('#kpi-few-count').textContent = kpis.participantCount > 0 ? String(few.length) : '—';
+  $('#kpi-few-unit').textContent = kpis.participantCount > 0 ? `de ${plural(kpis.participantCount, 'participante', 'participantes')}` : '';
+  replaceChildren($('#kpi-few-names'), fewClear ? `Todos tienen al menos ${fewLettersThreshold} cartas.` : kpiNames(few, 6));
+  /** @type {HTMLElement} */ ($('#kpi-few-filter')).hidden = few.length === 0;
 }
 
 /**
@@ -97,6 +112,7 @@ function renderSteps(kpis, sync) {
   renderKpis(kpis);
 
   const line = [];
+  if (kpis.handwrittenLetters > 0) line.push([h('strong', { text: String(kpis.grandTotalLetters) }), ` cartas en total (${kpis.totalLetters} digitales y ${kpis.handwrittenLetters} manuscritas)`]);
   if (kpis.newLettersCount > 0) line.push([h('strong', { text: String(kpis.newLettersCount) }), ' sin ver por el equipo']);
   replaceChildren($('#stats-line'), line.flatMap((part, index) => (index > 0 ? [' · ', ...part] : part)));
 
@@ -114,7 +130,7 @@ function currentRows() {
       (!search || normalize(row.displayName).includes(search) || row.aliases.some((/** @type {string} */ a) => normalize(a).includes(search))),
   );
   return rows.sort((a, b) =>
-    sortBy === 'count' ? b.letterCount - a.letterCount || compareNames(a.displayName, b.displayName) : compareNames(a.displayName, b.displayName),
+    sortBy === 'count' ? b.totalCount - a.totalCount || compareNames(a.displayName, b.displayName) : compareNames(a.displayName, b.displayName),
   );
 }
 
@@ -172,9 +188,19 @@ function renderDirectory() {
           'td',
           { class: 'text-end' },
           h('span', {
-            class: `badge rounded-pill count-badge ${row.letterCount === 0 ? 'text-bg-danger' : 'text-bg-secondary'}`,
-            'aria-label': lettersLabel(row.letterCount),
+            class: 'badge rounded-pill count-badge text-bg-secondary',
+            'aria-label': `${plural(row.letterCount, 'carta digital', 'cartas digitales')}`,
             text: String(row.letterCount),
+          }),
+        ),
+        h('td', { class: 'text-end', 'aria-label': plural(row.handwrittenCount, 'carta manuscrita', 'cartas manuscritas'), text: String(row.handwrittenCount) }),
+        h(
+          'td',
+          { class: 'text-end' },
+          h('span', {
+            class: `badge rounded-pill count-badge ${row.totalCount === 0 ? 'text-bg-danger' : row.totalCount < fewLettersThreshold ? 'text-bg-warning' : 'text-bg-success'}`,
+            'aria-label': `Total: ${lettersLabel(row.totalCount)}`,
+            text: String(row.totalCount),
           }),
         ),
         h('td', { class: 'text-end' }, printedCount(row)),
@@ -315,6 +341,10 @@ export function initDashboard() {
   });
   $('#directory-sort').addEventListener('change', renderDirectory);
   // "Sin cartas" KPI: show those participants in the list below.
+  $('#kpi-few-filter').addEventListener('click', () => {
+    /** @type {HTMLButtonElement | null} */ (document.querySelector('#directory-filters [data-filter="few-letters"]'))?.click();
+    $('#directory-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#kpi-zero-filter').addEventListener('click', () => {
     const chip = /** @type {HTMLButtonElement | null} */ (document.querySelector('#directory-filters [data-filter="without-letters"]'));
     chip?.click();

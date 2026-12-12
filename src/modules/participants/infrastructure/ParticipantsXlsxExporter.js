@@ -73,7 +73,9 @@ export class ParticipantsXlsxExporter {
       { header: 'Accesibilidad', key: 'accessibility', width: 36 },
       { header: 'Apoyos durante el retiro', key: 'supports', width: 30 },
       { header: 'Observaciones', key: 'notes', width: 36 },
-      { header: 'Cartas', key: 'letters', width: 8 },
+      { header: 'Cartas digitales', key: 'letters', width: 10 },
+      { header: 'Cartas manuscritas', key: 'handwritten', width: 11 },
+      { header: 'Total de cartas', key: 'totalLetters', width: 9 },
       { header: 'Ficha', key: 'profile', width: 30 },
     ];
 
@@ -114,6 +116,8 @@ export class ParticipantsXlsxExporter {
         supports: record.supports ?? '',
         notes: record.notes ?? '',
         letters: view.letterCount,
+        handwritten: view.handwrittenCount,
+        totalLetters: view.totalLetters,
         profile: view.complete ? 'Completa' : `Falta: ${view.missing.map((m) => MISSING_LABELS[/** @type {keyof typeof MISSING_LABELS} */ (m)] ?? m).join(', ')}`,
       });
     }

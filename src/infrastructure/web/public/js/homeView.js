@@ -77,13 +77,15 @@ async function loadChart() {
 /**
  * "12 de participantes activos · 3 de dados de baja": the letters of withdrawn participants are
  * part of the total but not of the retreat, so staff do not mistake them for pending work.
- * @param {{ totalLetters: number, lettersOfActive: number, lettersOfWithdrawn: number }} kpis
+ * Handwritten letters (registered by staff) are listed apart, with the grand total.
+ * @param {{ totalLetters: number, lettersOfActive: number, lettersOfWithdrawn: number, handwrittenLetters: number, grandTotalLetters: number }} kpis
  */
 function totalBreakdown(kpis) {
   const parts = [`${kpis.lettersOfActive} de participantes activos`];
   if (kpis.lettersOfWithdrawn > 0) parts.push(`${kpis.lettersOfWithdrawn} de dados de baja`);
   const unknown = kpis.totalLetters - kpis.lettersOfActive - kpis.lettersOfWithdrawn;
   if (unknown > 0) parts.push(`${unknown} sin destinatario`);
+  if (kpis.handwrittenLetters > 0) parts.push(`${plural(kpis.handwrittenLetters, 'manuscrita', 'manuscritas')} · ${kpis.grandTotalLetters} en total`);
   return parts.join(' · ');
 }
 

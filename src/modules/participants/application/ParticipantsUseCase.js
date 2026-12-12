@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { DEFAULTS } from '../../../domain/constants.js';
 import { slugify } from '../../../domain/entities/Participant.js';
 import { AppError } from '../../../domain/errors.js';
 import { toZonedDateKey } from '../../../domain/services/time.js';
@@ -14,7 +15,7 @@ const EDITABLE_FIELDS = Object.freeze([
   'emergencyContacts', 'snores', 'dietary', 'accessibilityNeeds', 'supports', 'notes', 'attendanceConfirmed', 'identityDocument',
 ]);
 
-export const PARTICIPANT_FILTERS = Object.freeze(['all', 'active', 'withdrawn', 'incomplete', 'dietary', 'accessibility', 'snores', 'confirmed', 'unconfirmed', 'noRoom', 'noTable']);
+export const PARTICIPANT_FILTERS = Object.freeze(['all', 'active', 'withdrawn', 'incomplete', 'dietary', 'accessibility', 'snores', 'confirmed', 'unconfirmed', 'noRoom', 'noTable', 'fewLetters']);
 export const PARTICIPANT_SORTS = Object.freeze(['name', 'attendance', 'age', 'room', 'table', 'letters', 'accessibility']);
 /** Most chained sort criteria one request may carry. */
 export const MAX_SORT_CRITERIA = 6;
@@ -32,6 +33,7 @@ export const FILTER_LABELS = Object.freeze({
   unconfirmed: 'Asistencia sin confirmar',
   noRoom: 'Sin habitación',
   noTable: 'Sin mesa',
+  fewLetters: `Con pocas cartas (menos de ${DEFAULTS.FEW_LETTERS_THRESHOLD})`,
 });
 export const SORT_LABELS = Object.freeze({ name: 'Nombre', attendance: 'Asistencia', age: 'Edad', room: 'Habitación', table: 'Mesa', letters: 'Cartas', accessibility: 'Accesibilidad' });
 
@@ -164,6 +166,7 @@ export class ParticipantsUseCase {
         case 'unconfirmed': return active(view) && !view.attendanceConfirmed;
         case 'noRoom': return active(view) && !view.room;
         case 'noTable': return active(view) && !view.table;
+        case 'fewLetters': return active(view) && view.totalLetters < DEFAULTS.FEW_LETTERS_THRESHOLD;
         default: return true;
       }
     });
@@ -182,7 +185,7 @@ export class ParticipantsUseCase {
       age: (a, b) => (a.age === null && b.age === null ? 0 : a.age === null ? Number.POSITIVE_INFINITY : b.age === null ? Number.NEGATIVE_INFINITY : a.age - b.age),
       room: (a, b) => text(a.room?.name, b.room?.name),
       table: (a, b) => text(a.table?.name, b.table?.name),
-      letters: (a, b) => a.letterCount - b.letterCount,
+      letters: (a, b) => a.totalLetters - b.totalLetters,
       // Ascending = those with accessibility needs first, the ones with more needs before.
       accessibility: (a, b) => b.accessibilityCount - a.accessibilityCount,
     };
@@ -207,6 +210,7 @@ export class ParticipantsUseCase {
         unconfirmed: views.filter((v) => active(v) && !v.attendanceConfirmed).length,
         noRoom: views.filter((v) => active(v) && !v.room).length,
         noTable: views.filter((v) => active(v) && !v.table).length,
+        fewLetters: views.filter((v) => active(v) && v.totalLetters < DEFAULTS.FEW_LETTERS_THRESHOLD).length,
       },
     };
   }
@@ -390,6 +394,25 @@ export class ParticipantsUseCase {
     return { participant: await this.get({ id }) };
   }
 
+  /**
+   * Sets how many handwritten letters the participant has received (a counter: they are not
+   * registered one by one). The absolute value makes a repeated request harmless.
+   * @param {string} id
+   * @param {{ count?: unknown }} input
+   */
+  async setHandwrittenLetters(id, input) {
+    const current = await this.#require(id);
+    const count = input?.count;
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > DEFAULTS.MAX_HANDWRITTEN_LETTERS) {
+      throw new AppError('INVALID_HANDWRITTEN_COUNT', 400, undefined, { field: 'count' });
+    }
+    if (count !== current.handwrittenLetters) {
+      await this.#records.save(createParticipantRecord({ ...current, handwrittenLetters: count, updatedAt: this.#clock.now() }));
+      this.#logger.info({ participantId: id, handwrittenLetters: count }, 'Handwritten letters updated');
+    }
+    return { participant: await this.get({ id }) };
+  }
+
   /** @param {string} id */
   async reactivate(id) {
     const current = await this.#require(id);
@@ -468,6 +491,8 @@ export class ParticipantsUseCase {
       missing,
       complete: missing.length === 0,
       letterCount,
+      handwrittenCount: record.handwrittenLetters,
+      totalLetters: letterCount + record.handwrittenLetters,
     };
   }
 

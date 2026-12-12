@@ -258,6 +258,10 @@ main:focus { outline: none; }
 /* Letter distribution KPIs: most, fewest and none. */
 .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
 @media (max-width: 767.98px) { .kpis { grid-template-columns: 1fr; } }
+/* Four cards (most, fewest, few, none): two per row on tablets. */
+.kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1199.98px) { .kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767.98px) { .kpis-4 { grid-template-columns: 1fr; } }
 .kpi-card { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: .2rem; border-top: 3px solid var(--kpi-tone, var(--ui-border-strong)); }
 #kpi-most { --kpi-tone: var(--ui-success); }
 #kpi-fewest { --kpi-tone: var(--ui-warning); }
@@ -415,6 +419,10 @@ button.letter-seen:focus-visible { outline: 2px solid var(--ui-accent); outline-
 .docx-text { font-size: 1rem; }
 
 /* ---------------------------------------------------------------- Participants module */
+/* Handwritten letters counter: − n +. */
+.counter-control { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.counter-value { min-width: 2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.counter-step { min-width: 2.25rem; }
 .people-table tr.is-withdrawn td { color: var(--bs-danger); text-decoration: line-through; }
 .people-table tr.is-withdrawn td a { color: inherit; }
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .35rem 1rem; }
