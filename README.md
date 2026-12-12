@@ -267,6 +267,15 @@ Debajo, una sola línea con quién lleva más cartas, quién no tiene ninguna (e
 
 **Respuestas automáticas.** Un mensaje que Gmail marca como automático por cabecera (`Auto-Submitted`, `X-Autoreply`: «fuera de la oficina», etc.) **no cuenta como carta**: no suma en los totales ni en los participantes, no entra en «Por revisar», no sale en los lotes de impresión ni en la hoja de Drive y no recibe etiquetas en Gmail. No se borra: aparece en **Por revisar → Respuestas automáticas** por si hubiera un error. Si solo lo sugiere el asunto (sin cabecera), es un aviso más y la carta cuenta con normalidad, para no esconder nunca una carta de una familia por una suposición.
 
+### Apariencia (claro, oscuro, sistema)
+
+En la barra superior, el botón con el modo actual (☀️ Claro, 🌙 Oscuro o 💻 Sistema) abre el selector de apariencia. Se cambia al momento, sin recargar.
+
+- **Sistema** (por defecto) sigue la configuración del dispositivo y cambia solo si esta cambia (por ejemplo, al anochecer).
+- La elección se guarda **en cada dispositivo** (`localStorage` del navegador o de la app de escritorio), no en el servidor: cada persona puede usar el modo que prefiera. En la app de escritorio, la elección se conserva mientras se use el mismo puerto.
+- El tema se aplica antes de pintar la página (sin parpadeo), también en la pantalla de acceso. La **impresión** y la vista `/print` salen siempre en claro.
+- Para desarrolladores: toda la gestión está en `src/infrastructure/web/public/js/theme.js` (se carga como script externo y síncrono en `<head>`, porque la CSP no permite scripts en línea). Marca `data-bs-theme` en `<html>`; los colores salen de las variables `--ui-*` de `css/app.css`, redefinidas para oscuro en `[data-bs-theme="dark"]`. Un color nuevo debe usar una variable, no un valor fijo.
+
 ## Gestión de participantes
 
 El apartado **Participantes** es la **fuente única** de participantes del retiro: lo usan las cartas y lo usarán los futuros módulos (habitaciones, mesas, cocina, accesibilidad). La lista de `PARTICIPANTS_FILE` solo se importa una vez, cuando el retiro todavía no tiene participantes; después ya no se lee y los cambios se hacen en el panel.

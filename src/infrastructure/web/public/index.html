@@ -9,6 +9,7 @@
   <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <meta name="theme-color" content="#334155">
+  <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/app.css">
   <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
@@ -41,6 +42,16 @@
           <span class="badge text-bg-secondary" id="sync-state" role="status">Sin datos</span>
           <span class="text-body-secondary me-1 d-none d-xl-inline" id="sync-last" aria-live="polite">Última búsqueda: nunca</span>
           <button type="button" class="btn btn-outline-secondary btn-sm d-none d-lg-inline-flex" id="sync-now">Buscar cartas nuevas</button>
+          <div class="dropdown">
+            <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" id="theme-menu" data-theme-toggle
+              data-bs-toggle="dropdown" aria-expanded="false" aria-label="Apariencia: Sistema" title="Apariencia: Sistema"><span aria-hidden="true" data-theme-icon>💻</span><span class="d-md-none d-xl-inline ms-1" data-theme-label>Sistema</span></button>
+            <ul class="dropdown-menu dropdown-menu-end theme-menu" role="menu" aria-labelledby="theme-menu">
+              <li><h2 class="dropdown-header">Apariencia</h2></li>
+              <li><button class="dropdown-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light"><span aria-hidden="true">☀️</span> Claro</button></li>
+              <li><button class="dropdown-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark"><span aria-hidden="true">🌙</span> Oscuro</button></li>
+              <li><button class="dropdown-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system"><span aria-hidden="true">💻</span> Sistema</button></li>
+            </ul>
+          </div>
           <div class="dropdown">
             <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" id="sync-menu"
               data-bs-toggle="dropdown" aria-expanded="false">Más opciones</button>
