@@ -76,6 +76,10 @@ img { max-width: 100%; height: auto; }
   /* Never share a sheet with another letter: every letter starts a new page (a forced break
      before the very first one is ignored by browsers, so there is no blank first page). */
   .letter { break-before: page; page-break-before: always; }
+  /* Every attached document or image starts on its own sheet, so two attachments never share a page.
+     Only breaks BEFORE: no blank page at the end. Right after the header (cover note without text) there is no break. */
+  .letter-document, .letter-image { break-before: page; page-break-before: always; }
+  .letter-header + .letter-document, .letter-header + .letter-image { break-before: auto; page-break-before: auto; }
   .letter-header { break-inside: avoid; page-break-inside: avoid; break-after: avoid; page-break-after: avoid; }
   .letter-attachments img, .letter-image, .letter-inline-image { break-inside: avoid; page-break-inside: avoid; }
   .letter-formatted-image { break-inside: avoid; page-break-inside: avoid; }

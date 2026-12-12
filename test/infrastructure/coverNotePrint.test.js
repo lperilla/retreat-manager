@@ -99,4 +99,14 @@ describe('print view without the sheet of cover notes', () => {
     assert.ok(rule);
     assert.equal(/border-left|background/.test(rule), false);
   });
+
+  it('puts every attached document on its own sheet, in order, without a break right after the header', async () => {
+    const html = await render(payloadFor(letter('Dos documentos', 'Texto de la carta', [DOCX, ODT])));
+    const sections = html.match(/<section class="letter-document">/g) ?? [];
+    assert.equal(sections.length, 2);
+    assert.ok(html.indexOf('Documento adjunto: Carta.docx') < html.indexOf('Documento adjunto: Carta.odt'));
+    assert.match(PACKET_CSS, /\.letter-document, \.letter-image \{ break-before: page; page-break-before: always; \}/);
+    assert.match(PACKET_CSS, /\.letter-header \+ \.letter-document, \.letter-header \+ \.letter-image \{ break-before: auto;/);
+    assert.ok(PACKET_CSS.indexOf('.letter-document, .letter-image {') > PACKET_CSS.indexOf('@media print'));
+  });
 });
