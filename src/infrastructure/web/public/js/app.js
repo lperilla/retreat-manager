@@ -111,6 +111,9 @@ async function route({ focus = true } = {}) {
   }
 }
 
+/** Generic app logo, used while the active retreat has none. */
+const DEFAULT_LOGO = '/img/logo.svg';
+
 const BANNER_DATE = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
@@ -118,12 +121,14 @@ const BANNER_DATE = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'l
  * @param {any} retreat
  */
 function showRetreatName(retreat) {
+  const logo = /** @type {HTMLImageElement | null} */ (document.querySelector('.brand-logo'));
+  if (logo) logo.src = retreat?.logo || DEFAULT_LOGO;
   const subtitle = document.getElementById('brand-retreat');
   if (!subtitle) return;
   const named = retreat?.name && retreat.name !== DEFAULT_RETREAT_NAME;
   const days = named ? formatRetreatDays(retreat.startDate, retreat.endDate) : null;
   subtitle.textContent = named ? [retreat.name, days].filter(Boolean).join(' · ') : '';
-  subtitle.title = subtitle.textContent;
+  subtitle.title = [subtitle.textContent, retreat?.location, retreat?.organizer].filter(Boolean).join(' · ');
   subtitle.hidden = !named;
 }
 

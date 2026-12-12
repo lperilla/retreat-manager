@@ -5,8 +5,7 @@
 import { api } from './api.js';
 import { renderNovelties } from './dashboardView.js';
 import { $, h, replaceChildren } from './dom.js';
-import { DEFAULT_RETREAT_NAME, formatDateTime, formatRetreatDays, plural } from './format.js';
-import { state } from './state.js';
+import { formatDateTime, plural } from './format.js';
 import { toastError } from './ui.js';
 
 const RECENT_LETTERS = 8;
@@ -76,18 +75,6 @@ async function loadChart() {
 }
 
 /**
- * @param {any} retreat
- */
-function renderRetreat(retreat) {
-  const named = retreat?.name && retreat.name !== DEFAULT_RETREAT_NAME;
-  const details = [named ? retreat.name : null, formatRetreatDays(retreat?.startDate, retreat?.endDate), retreat?.location, retreat?.organizer].filter(Boolean);
-  $('#home-retreat').textContent = details.join(' · ');
-  const logo = /** @type {HTMLImageElement} */ ($('#home-logo'));
-  logo.hidden = !retreat?.logo;
-  if (retreat?.logo) logo.src = retreat.logo;
-}
-
-/**
  * "12 de participantes activos · 3 de dados de baja": the letters of withdrawn participants are
  * part of the total but not of the retreat, so staff do not mistake them for pending work.
  * @param {{ totalLetters: number, lettersOfActive: number, lettersOfWithdrawn: number }} kpis
@@ -110,7 +97,6 @@ export async function loadHome() {
   $('#tab-review-count').textContent = String(overview.kpis.reviewQueueSize);
   renderNovelties(fresh);
   renderRecent(recent.messages);
-  renderRetreat(state.retreat);
   await loadChart();
 }
 

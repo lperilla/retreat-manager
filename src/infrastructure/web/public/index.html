@@ -96,11 +96,7 @@
     <!-- Dashboard (home) -->
     <section id="view-home" class="app-view" hidden aria-labelledby="home-title">
       <div class="d-flex align-items-center gap-3 mb-3">
-        <img id="home-logo" class="home-logo" alt="Logo del retiro" hidden>
-        <div>
-          <h1 class="h3 mb-0" id="home-title">Dashboard</h1>
-          <p class="text-body-secondary mb-0" id="home-retreat"></p>
-        </div>
+        <h1 class="h3 mb-0" id="home-title">Dashboard</h1>
       </div>
 
       <div class="kpis mb-3">
@@ -343,92 +339,119 @@
             <button type="button" class="btn btn-sm btn-primary ms-auto" id="settings-restart-btn">Reiniciar ahora</button>
           </div>
 
-          <h2 class="h5">Etiquetas de Gmail</h2>
-          <p class="text-body-secondary small">La aplicación puede crear una etiqueta por participante y una etiqueta «Impreso» en los correos del buzón.</p>
-          <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" role="switch" id="set-labelsEnabled">
-            <label class="form-check-label" for="set-labelsEnabled">Activar etiquetas de Gmail</label>
-            <div class="form-text">Necesita permiso para modificar etiquetas en Gmail: tras activarlo y guardar, pulsa «Conceder permiso».</div>
-          </div>
-          <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" role="switch" id="set-moveEnabled">
-            <label class="form-check-label" for="set-moveEnabled">Mover a su etiqueta los correos identificados</label>
-            <div class="form-text">Quita de la bandeja de entrada los correos ya asignados a un participante. Las etiquetas se ponen igualmente aunque esté desactivado.</div>
-          </div>
           <div class="alert alert-warning" id="settings-scope" role="alert" hidden>
             <p class="mb-2">Para las funciones activadas (etiquetas de Gmail u hoja de Drive) falta un <strong>permiso de tu cuenta de Google</strong>.</p>
             <button type="button" class="btn btn-sm btn-warning" id="settings-authorize">Conceder permiso</button>
             <p class="small mb-0 mt-2" id="settings-authorize-status" role="status" aria-live="polite"></p>
           </div>
-          <div class="mb-3">
-            <button type="button" class="btn btn-sm btn-outline-danger" id="settings-labels-reset">Inicializar etiquetas</button>
-            <div class="form-text">Borra en Gmail las etiquetas de la aplicación y las vuelve a crear y aplicar desde los datos locales. Úsalo si no coinciden con Gmail.</div>
-          </div>
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
-              <label class="form-label" for="set-labelPrefix">Etiqueta padre de los participantes (opcional)</label>
-              <input type="text" class="form-control" id="set-labelPrefix" maxlength="100" autocomplete="off" placeholder="Sin etiqueta padre">
-              <div class="form-text" id="set-labelPrefix-example"></div>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="set-printedLabel">Etiqueta de cartas impresas</label>
-              <input type="text" class="form-control" id="set-printedLabel" maxlength="100" autocomplete="off">
-            </div>
-          </div>
-
-          <h2 class="h5">Hoja de cartas en Google Drive</h2>
-          <p class="text-body-secondary small">Una hoja de Google con las cartas recibidas e impresas por participante (solo números), para quien no deba entrar en la aplicación. Se actualiza tras cada búsqueda automática de cartas.</p>
-          <div class="mb-4">
-          <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" role="switch" id="set-letterSheetEnabled">
-            <label class="form-check-label" for="set-letterSheetEnabled">Actualizar una hoja de Google Drive</label>
-            <div class="form-text">Necesita permiso para crear archivos en Drive y la API de Google Sheets activada: tras activarlo y guardar, pulsa «Conceder permiso».</div>
-          </div>
-          <div id="settings-sheet" hidden>
-            <p class="small mb-2" id="settings-sheet-info" role="status"></p>
-            <button type="button" class="btn btn-sm btn-outline-primary" id="settings-sheet-publish">Actualizar ahora</button>
-          </div>
-          </div>
-
-          <h2 class="h5">Impresión</h2>
-          <div class="form-check form-switch mb-4">
-            <input class="form-check-input" type="checkbox" role="switch" id="set-printCoverNotes">
-            <label class="form-check-label" for="set-printCoverNotes">Imprimir también los correos que solo acompañan a un adjunto</label>
-            <div class="form-text">Correos cuyo texto no es la carta (por ejemplo «Adjunto la carta») y que traen la carta como PDF, Word u ODT. Desactivado, esos textos no se imprimen.</div>
-          </div>
-
-          <h2 class="h5">Qué correos se leen</h2>
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
-              <label class="form-label" for="set-query">Búsqueda de Gmail</label>
-              <input type="text" class="form-control" id="set-query" maxlength="500" autocomplete="off" placeholder="Ej.: to:cartas@ejemplo.com">
-            </div>
+          <div class="row g-4">
             <div class="col-md-3">
-              <label class="form-label" for="set-startDate">Leer desde el día</label>
-              <input type="date" class="form-control" id="set-startDate">
+              <label class="visually-hidden" for="settings-section">Apartado de la configuración</label>
+              <select class="form-select d-md-none" id="settings-section">
+                <option value="labels">Etiquetas de Gmail</option>
+                <option value="sheet">Hoja de Drive</option>
+                <option value="print">Impresión</option>
+                <option value="read">Qué correos se leen</option>
+                <option value="pace">Ritmo y sincronización</option>
+              </select>
+              <nav class="list-group d-none d-md-flex" id="settings-nav" aria-label="Apartados de la configuración">
+              <button type="button" class="list-group-item list-group-item-action active" data-settings-tab="labels" aria-current="true">Etiquetas de Gmail</button>
+              <button type="button" class="list-group-item list-group-item-action" data-settings-tab="sheet">Hoja de Drive</button>
+              <button type="button" class="list-group-item list-group-item-action" data-settings-tab="print">Impresión</button>
+              <button type="button" class="list-group-item list-group-item-action" data-settings-tab="read">Qué correos se leen</button>
+              <button type="button" class="list-group-item list-group-item-action" data-settings-tab="pace">Ritmo y sincronización</button>
+              </nav>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="set-labelId">Id de etiqueta de Gmail</label>
-              <input type="text" class="form-control" id="set-labelId" maxlength="200" autocomplete="off" placeholder="Label_123">
+            <div class="col-md-9">
+            <section data-settings-panel="labels">
+            <h2 class="h5">Etiquetas de Gmail</h2>
+            <p class="text-body-secondary small">La aplicación puede crear una etiqueta por participante y una etiqueta «Impreso» en los correos del buzón.</p>
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="set-labelsEnabled">
+              <label class="form-check-label" for="set-labelsEnabled">Activar etiquetas de Gmail</label>
+              <div class="form-text">Necesita permiso para modificar etiquetas en Gmail: tras activarlo y guardar, pulsa «Conceder permiso».</div>
             </div>
-            <div class="col-12 form-text mt-0">Si cambias alguno de estos tres campos, la siguiente sincronización vuelve a leer todo el buzón.</div>
-          </div>
-
-          <h2 class="h5">Ritmo y sincronización</h2>
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label" for="set-requestsPerSecond">Descargas por segundo (máximo)</label>
-              <input type="number" class="form-control" id="set-requestsPerSecond" min="0" max="100" step="1">
-              <div class="form-text">Bájalo si Gmail responde «Quota exceeded». 0 = sin límite.</div>
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="set-moveEnabled">
+              <label class="form-check-label" for="set-moveEnabled">Mover a su etiqueta los correos identificados</label>
+              <div class="form-text">Quita de la bandeja de entrada los correos ya asignados a un participante. Las etiquetas se ponen igualmente aunque esté desactivado.</div>
             </div>
-            <div class="col-md-4">
-              <label class="form-label" for="set-concurrency">Descargas simultáneas</label>
-              <input type="number" class="form-control" id="set-concurrency" min="1" max="20" step="1">
+            <div class="mb-3">
+              <button type="button" class="btn btn-sm btn-outline-danger" id="settings-labels-reset">Inicializar etiquetas</button>
+              <div class="form-text">Borra en Gmail las etiquetas de la aplicación y las vuelve a crear y aplicar desde los datos locales. Úsalo si no coinciden con Gmail.</div>
             </div>
-            <div class="col-md-4">
-              <label class="form-label" for="set-syncIntervalMinutes">Buscar cartas nuevas cada (minutos)</label>
-              <input type="number" class="form-control" id="set-syncIntervalMinutes" min="0" max="1440" step="1">
-              <div class="form-text">0 = solo a mano. Este cambio se aplica al reiniciar la aplicación.</div>
+            <div class="row g-3 mb-4">
+              <div class="col-md-6">
+                <label class="form-label" for="set-labelPrefix">Etiqueta padre de los participantes (opcional)</label>
+                <input type="text" class="form-control" id="set-labelPrefix" maxlength="100" autocomplete="off" placeholder="Sin etiqueta padre">
+                <div class="form-text" id="set-labelPrefix-example"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="set-printedLabel">Etiqueta de cartas impresas</label>
+                <input type="text" class="form-control" id="set-printedLabel" maxlength="100" autocomplete="off">
+              </div>
+            </div>
+            </section>
+            <section data-settings-panel="sheet" hidden>
+            <h2 class="h5">Hoja de cartas en Google Drive</h2>
+            <p class="text-body-secondary small">Una hoja de Google con las cartas recibidas e impresas por participante (solo números), para quien no deba entrar en la aplicación. Se actualiza tras cada búsqueda automática de cartas.</p>
+            <div class="mb-4">
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="set-letterSheetEnabled">
+              <label class="form-check-label" for="set-letterSheetEnabled">Actualizar una hoja de Google Drive</label>
+              <div class="form-text">Necesita permiso para crear archivos en Drive y la API de Google Sheets activada: tras activarlo y guardar, pulsa «Conceder permiso».</div>
+            </div>
+            <div id="settings-sheet" hidden>
+              <p class="small mb-2" id="settings-sheet-info" role="status"></p>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="settings-sheet-publish">Actualizar ahora</button>
+            </div>
+            </div>
+            </section>
+            <section data-settings-panel="print" hidden>
+            <h2 class="h5">Impresión</h2>
+            <div class="form-check form-switch mb-4">
+              <input class="form-check-input" type="checkbox" role="switch" id="set-printCoverNotes">
+              <label class="form-check-label" for="set-printCoverNotes">Imprimir también los correos que solo acompañan a un adjunto</label>
+              <div class="form-text">Correos cuyo texto no es la carta (por ejemplo «Adjunto la carta») y que traen la carta como PDF, Word u ODT. Desactivado, esos textos no se imprimen.</div>
+            </div>
+            </section>
+            <section data-settings-panel="read" hidden>
+            <h2 class="h5">Qué correos se leen</h2>
+            <div class="row g-3 mb-4">
+              <div class="col-md-6">
+                <label class="form-label" for="set-query">Búsqueda de Gmail</label>
+                <input type="text" class="form-control" id="set-query" maxlength="500" autocomplete="off" placeholder="Ej.: to:cartas@ejemplo.com">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label" for="set-startDate">Leer desde el día</label>
+                <input type="date" class="form-control" id="set-startDate">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label" for="set-labelId">Id de etiqueta de Gmail</label>
+                <input type="text" class="form-control" id="set-labelId" maxlength="200" autocomplete="off" placeholder="Label_123">
+              </div>
+              <div class="col-12 form-text mt-0">Si cambias alguno de estos tres campos, la siguiente sincronización vuelve a leer todo el buzón.</div>
+            </div>
+            </section>
+            <section data-settings-panel="pace" hidden>
+            <h2 class="h5">Ritmo y sincronización</h2>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label" for="set-requestsPerSecond">Descargas por segundo (máximo)</label>
+                <input type="number" class="form-control" id="set-requestsPerSecond" min="0" max="100" step="1">
+                <div class="form-text">Bájalo si Gmail responde «Quota exceeded». 0 = sin límite.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="set-concurrency">Descargas simultáneas</label>
+                <input type="number" class="form-control" id="set-concurrency" min="1" max="20" step="1">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="set-syncIntervalMinutes">Buscar cartas nuevas cada (minutos)</label>
+                <input type="number" class="form-control" id="set-syncIntervalMinutes" min="0" max="1440" step="1">
+                <div class="form-text">0 = solo a mano. Este cambio se aplica al reiniciar la aplicación.</div>
+              </div>
+            </div>
+            </section>
             </div>
           </div>
         </div>

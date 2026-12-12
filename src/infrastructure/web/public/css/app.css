@@ -100,14 +100,14 @@ main:focus { outline: none; }
 /* App header: logo and name clearly larger than the menu. */
 .app-navbar .navbar-brand { font-weight: 650; font-size: 1.3rem; letter-spacing: -.02em; color: var(--ui-text); display: inline-flex; align-items: center; gap: .7rem; margin-right: 1.5rem; padding: 0; }
 /* Logo: two walkers (the disciples on the road to Emmaus). */
-.brand-logo { width: 36px; height: 36px; flex: none; }
+.brand-logo { height: 36px; width: auto; max-width: 120px; object-fit: contain; border-radius: .35rem; flex: none; }
 /* Active retreat under the app name (once it has a name of its own). */
 .brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .brand-retreat { margin-top: .15rem; font-size: .75rem; font-weight: 500; letter-spacing: 0; color: var(--ui-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22rem; }
 .brand-retreat[hidden] { display: none; }
 @media (max-width: 575.98px) {
   .app-navbar .navbar-brand { font-size: 1.15rem; gap: .6rem; }
-  .brand-logo { width: 32px; height: 32px; }
+  .brand-logo { height: 32px; max-width: 96px; }
 }
 .login-logo { display: block; width: 48px; height: 48px; }
 .app-navbar .nav-link { color: #374151; font-weight: 500; font-size: .975rem; border-radius: var(--ui-radius-sm); padding: .4rem .75rem !important; transition: color var(--ui-ease), background-color var(--ui-ease); }
@@ -516,7 +516,6 @@ button.letter-seen:focus-visible { outline: 2px solid var(--ui-accent); outline-
 .popover { max-width: 360px; }
 
 /* Dashboard (home) */
-.home-logo { height: 56px; width: auto; max-width: 160px; object-fit: contain; border-radius: .5rem; }
 .retreat-logo-preview { height: 64px; width: auto; max-width: 160px; object-fit: contain; border: 1px solid var(--ui-border); border-radius: .5rem; background: var(--ui-surface); }
 .letter-chart { display: flex; align-items: stretch; gap: 2px; height: 200px; }
 .letter-chart-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }

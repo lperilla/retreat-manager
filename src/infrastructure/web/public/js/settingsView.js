@@ -1,5 +1,5 @@
 /**
- * "Configuración": Gmail label options, which mail is read and the sync pace.
+ * "Configuración": Gmail label options, which mail is read and the sync pace, in sections (one visible at a time).
  * Values are saved on the server (data/settings.json) and applied without restarting,
  * except the ones listed in `restartPending`, which need a restart (offered from here).
  * Only available on the server computer: other devices see a notice instead.
@@ -168,6 +168,24 @@ function fill(data) {
   showPrefixExample();
 }
 
+/**
+ * Shows only the chosen section; the fields of the others stay in the form, so saving,
+ * discarding and restoring defaults still apply to everything.
+ * @param {string} key  `data-settings-panel` value.
+ */
+function showSection(key) {
+  for (const panel of document.querySelectorAll('[data-settings-panel]')) {
+    /** @type {HTMLElement} */ (panel).hidden = /** @type {HTMLElement} */ (panel).dataset.settingsPanel !== key;
+  }
+  for (const tab of document.querySelectorAll('[data-settings-tab]')) {
+    const active = /** @type {HTMLElement} */ (tab).dataset.settingsTab === key;
+    tab.classList.toggle('active', active);
+    if (active) tab.setAttribute('aria-current', 'true');
+    else tab.removeAttribute('aria-current');
+  }
+  /** @type {HTMLSelectElement} */ ($('#settings-section')).value = key;
+}
+
 export async function loadSettings() {
   const server = Boolean(state.info?.serverComputer);
   $('#settings-remote').hidden = server;
@@ -239,6 +257,11 @@ async function waitForRestart() {
 
 export function initSettings() {
   addHelpButtons();
+  $('#settings-nav').addEventListener('click', (event) => {
+    const tab = /** @type {HTMLElement} */ (event.target).closest('[data-settings-tab]');
+    if (tab) showSection(/** @type {HTMLElement} */ (tab).dataset.settingsTab ?? '');
+  });
+  $('#settings-section').addEventListener('change', (event) => showSection(/** @type {HTMLSelectElement} */ (event.target).value));
   field('labelPrefix').addEventListener('input', showPrefixExample);
   $('#settings-reset').addEventListener('click', () => {
     if (loaded) fill(loaded);
