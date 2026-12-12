@@ -110,22 +110,32 @@ export class GmailMailSource {
 
   /**
    * @param {string | null} cursor
+   * @param {import('../../application/ports/MailSourcePort.js').FetchOptions} [options]
    * @returns {Promise<import('../../application/ports/MailSourcePort.js').MailChanges>}
    */
-  async fetchChanges(cursor) {
-    return cursor === null ? this.#fullSync() : this.#incrementalSync(cursor);
+  async fetchChanges(cursor, { skipMessageIds } = {}) {
+    return cursor === null ? this.#fullSync(skipMessageIds) : this.#incrementalSync(cursor);
   }
 
-  async #fullSync() {
+  /**
+   * Lists every id, downloads only the ones not in `skipMessageIds` (stored messages never change).
+   * @param {ReadonlySet<string>} [skipMessageIds]
+   */
+  async #fullSync(skipMessageIds) {
     const profile = await this.#call(() => this.#gmail.users.getProfile({ userId: 'me' }));
     const historyId = profile.data.historyId;
     if (!historyId) throw new Error('Gmail profile did not return a historyId');
 
     const ids = await this.#listMessageIds(this.#listingQuery());
-    const messages = await this.#fetchMessages(ids);
-    const letters = messages.filter((m) => m !== null && this.#isCandidate(m.raw)).map((m) => /** @type {any} */ (m).letter);
-    this.#logger.info({ listed: ids.length, letters: letters.length }, 'Gmail full listing downloaded');
-    return { letters, deletedMessageIds: [], nextCursor: String(historyId), isFullListing: true };
+    const toDownload = skipMessageIds ? ids.filter((id) => !skipMessageIds.has(id)) : ids;
+    const messages = await this.#fetchMessages(toDownload);
+    const candidates = messages.filter((m) => m !== null && this.#isCandidate(m.raw));
+    const letters = candidates.map((m) => /** @type {any} */ (m).letter);
+    // Downloaded messages that are not letters (drafts, sent-only…) or vanished meanwhile are not "listed".
+    const rejected = new Set(toDownload.filter((_, index) => !(messages[index] !== null && this.#isCandidate(/** @type {any} */ (messages[index]).raw))));
+    const listedMessageIds = ids.filter((id) => !rejected.has(id));
+    this.#logger.info({ listed: ids.length, downloaded: toDownload.length, letters: letters.length }, 'Gmail full listing downloaded');
+    return { letters, deletedMessageIds: [], nextCursor: String(historyId), isFullListing: true, listedMessageIds };
   }
 
   /**

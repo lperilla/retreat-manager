@@ -256,6 +256,73 @@ describe('SyncMailboxUseCase', () => {
     assert.equal(await juanCount(), 2);
   });
 
+  it('does not download letters already stored in a full listing, and does not delete them', async () => {
+    const a = makeMessage({ messageId: 'a', subject: 'Carta para Juan' });
+    const b = makeMessage({ messageId: 'b', subject: 'Carta para Juan' });
+    const c = makeMessage({ messageId: 'c', subject: 'Carta para Juan' });
+    const mailSource = new ScriptedMailSource((cursor, call, options) => {
+      if (call === 0) return changes([a, b], 'h-1', { isFullListing: true });
+      // Like the real source: stored letters are listed, not downloaded.
+      return changes(
+        [a, b, c].filter((m) => !options.skipMessageIds.has(m.messageId)),
+        'h-2',
+        { isFullListing: true, listedMessageIds: ['a', 'b', 'c'] },
+      );
+    });
+    const { container } = await buildTestContainer({ mailSource });
+    await container.useCases.syncMailbox.execute();
+
+    const result = await container.useCases.syncMailbox.execute({ mode: SyncMode.FULL });
+    assert.deepEqual([...mailSource.options[1].skipMessageIds].sort(), ['a', 'b']);
+    assert.deepEqual([result.added, result.deleted], [1, 0]);
+    assert.equal((await container.repositories.letterStore.findAll()).filter((l) => !l.deletedAt).length, 3);
+  });
+
+  it('downloads the stored letters too when asked to refresh them', async () => {
+    const a = makeMessage({ messageId: 'a', subject: 'Carta para Juan' });
+    const mailSource = new ScriptedMailSource(() => changes([a], 'h-1', { isFullListing: true }));
+    const { container } = await buildTestContainer({ mailSource });
+    await container.useCases.syncMailbox.execute();
+
+    const result = await container.useCases.syncMailbox.execute({ mode: SyncMode.FULL, refreshStored: true });
+    assert.equal(mailSource.options[1].skipMessageIds.size, 0);
+    assert.equal(result.deleted, 0);
+  });
+
+  it('downloads again a stored letter that was soft-deleted, and soft-deletes the ones that left the mailbox', async () => {
+    const a = makeMessage({ messageId: 'a', subject: 'Carta para Juan' });
+    const b = makeMessage({ messageId: 'b', subject: 'Carta para Juan' });
+    const mailSource = new ScriptedMailSource((cursor, call, options) => {
+      if (call === 0) return changes([a, b], 'h-1', { isFullListing: true });
+      if (call === 1) return changes([a], 'h-2', { isFullListing: true, listedMessageIds: ['a'] });
+      return changes([b].filter((m) => !options.skipMessageIds.has(m.messageId)), 'h-3', { isFullListing: true, listedMessageIds: ['a', 'b'] });
+    });
+    const { container } = await buildTestContainer({ mailSource });
+    const { useCases, repositories } = container;
+    await useCases.syncMailbox.execute();
+    assert.equal((await useCases.syncMailbox.execute({ mode: SyncMode.FULL })).deleted, 1);
+    assert.ok((await repositories.letterStore.findById('b'))?.deletedAt);
+
+    const restored = await useCases.syncMailbox.execute({ mode: SyncMode.FULL });
+    assert.deepEqual([...mailSource.options[2].skipMessageIds], ['a']);
+    assert.equal(restored.updated, 1);
+    assert.equal((await repositories.letterStore.findById('b'))?.deletedAt ?? null, null);
+  });
+
+  it('refuses a full listing that would delete most of the stored letters', async () => {
+    const batch = Array.from({ length: 24 }, (_, i) => makeMessage({ messageId: `l${i}`, subject: 'Carta para Juan' }));
+    const mailSource = new ScriptedMailSource((cursor, call) =>
+      call === 0 ? changes(batch, 'h-1', { isFullListing: true }) : changes([], 'h-2', { isFullListing: true, listedMessageIds: [] }),
+    );
+    const { container } = await buildTestContainer({ mailSource });
+    await container.useCases.syncMailbox.execute();
+
+    await assert.rejects(container.useCases.syncMailbox.execute({ mode: SyncMode.FULL }), { code: 'SYNC_MASS_DELETE_SUSPECT' });
+    assert.equal((await container.repositories.letterStore.findAll()).filter((l) => !l.deletedAt).length, 24);
+    const state = await container.repositories.syncStateRepository.get();
+    assert.equal(state.historyId, 'h-1');
+  });
+
   it('tracks novelty: new letters are unseen, markSeen works per participant and globally, and survives updates', async () => {
     let batch = [
       makeMessage({ messageId: 'n1', subject: 'Carta para Juan' }),

@@ -15,6 +15,14 @@ import { describeError } from '../services/errorDescription.js';
 import { assembleLetter } from '../services/letterAssembly.js';
 
 /**
+ * A full listing that would soft-delete more than this share of the stored letters (once there
+ * are at least MASS_DELETE_MIN_LETTERS) is refused: it almost surely means a wrong filter or a
+ * failed read, not that most of the mailbox was really deleted.
+ */
+const MASS_DELETE_MIN_LETTERS = 20;
+const MASS_DELETE_MAX_SHARE = 0.5;
+
+/**
  * @typedef {Object} SyncStart
  * @property {string} syncRunId
  * @property {string} requestedMode
@@ -111,7 +119,7 @@ export class SyncMailboxUseCase {
 
   /**
    * Runs a sync and waits for it to finish.
-   * @param {{ mode?: string }} [input]
+   * @param {{ mode?: string, refreshStored?: boolean }} [input]
    */
   async execute(input = {}) {
     const { completion } = await this.start(input);
@@ -121,10 +129,12 @@ export class SyncMailboxUseCase {
   /**
    * Validates, enforces the cooldown and acquires the lock synchronously (so callers can
    * answer 429/409 immediately), then runs the sync in the background.
-   * @param {{ mode?: string }} [input]
+   * `refreshStored`: a full listing downloads again the letters already stored too (to refresh what was
+   * derived from them, e.g. after the e-mail processing changed); by default it only downloads the new ones.
+   * @param {{ mode?: string, refreshStored?: boolean }} [input]
    * @returns {Promise<SyncStart>}
    */
-  async start({ mode = SyncMode.INCREMENTAL } = {}) {
+  async start({ mode = SyncMode.INCREMENTAL, refreshStored = false } = {}) {
     const requestedMode = assertSyncMode(mode);
     const startedAt = this.#clock.now();
 
@@ -140,7 +150,7 @@ export class SyncMailboxUseCase {
     if (!acquired) throw new AppError('SYNC_IN_PROGRESS', 409);
 
     const heartbeat = this.#startHeartbeat(owner);
-    const completion = this.#run({ requestedMode, syncRunId, startedAt }).finally(async () => {
+    const completion = this.#run({ requestedMode, syncRunId, startedAt, refreshStored }).finally(async () => {
       clearInterval(heartbeat);
       try {
         await this.#syncState.releaseLock(owner);
@@ -169,10 +179,10 @@ export class SyncMailboxUseCase {
   }
 
   /**
-   * @param {{ requestedMode: string, syncRunId: string, startedAt: Date }} run
+   * @param {{ requestedMode: string, syncRunId: string, startedAt: Date, refreshStored: boolean }} run
    * @returns {Promise<import('../../domain/entities/SyncResult.js').SyncResult>}
    */
-  async #run({ requestedMode, syncRunId, startedAt }) {
+  async #run({ requestedMode, syncRunId, startedAt, refreshStored }) {
     let mode = requestedMode;
     const logger = this.#logger.child({ syncRunId });
 
@@ -197,15 +207,21 @@ export class SyncMailboxUseCase {
       }
       logger.info({ requestedMode, mode }, 'Mailbox sync started');
 
+      // A received message never changes, so a full listing does not download the ones already stored.
+      const known = await this.#letters.getKnownMessageIds();
+      const fullOptions = {
+        skipMessageIds: new Set(refreshStored ? [] : known.filter((ref) => !ref.deletedAt).map((ref) => ref.messageId)),
+      };
+
       let changes;
       try {
-        changes = await this.#mailSource.fetchChanges(cursor);
+        changes = await this.#mailSource.fetchChanges(cursor, cursor === null ? fullOptions : undefined);
       } catch (error) {
         if (!(error instanceof CursorExpiredError) || cursor === null) throw error;
         logger.warn('Sync cursor expired; falling back to a full sync');
         mode = SyncMode.FULL;
         fullSyncReason = FullSyncReason.CURSOR_EXPIRED;
-        changes = await this.#mailSource.fetchChanges(null);
+        changes = await this.#mailSource.fetchChanges(null, fullOptions);
       }
       if (!changes || !Array.isArray(changes.letters) || typeof changes.nextCursor !== 'string') {
         throw new Error('Mail source returned an invalid change set');
@@ -223,10 +239,7 @@ export class SyncMailboxUseCase {
         }
       }
 
-      const [participants, known] = await Promise.all([
-        this.#participants.findAll(),
-        this.#letters.getKnownMessageIds(),
-      ]);
+      const participants = await this.#participants.findAll();
       const incomingIds = changes.letters.map((message) => message.messageId);
       const overrides = await this.#overrides.findByMessageIds(incomingIds);
       const overrideById = new Map(overrides.map((override) => [override.messageId, override]));
@@ -242,8 +255,18 @@ export class SyncMailboxUseCase {
 
       let deletedMessageIds = [...(changes.deletedMessageIds ?? [])];
       if (changes.isFullListing) {
-        const listed = new Set(incomingIds);
-        const missing = known.filter((ref) => !ref.deletedAt && !listed.has(ref.messageId)).map((ref) => ref.messageId);
+        const listed = new Set(changes.listedMessageIds ?? incomingIds);
+        const active = known.filter((ref) => !ref.deletedAt);
+        const missing = active.filter((ref) => !listed.has(ref.messageId)).map((ref) => ref.messageId);
+        // A narrower filter legitimately drops many letters; any other full listing doing so is suspicious.
+        if (
+          fullSyncReason !== FullSyncReason.SELECTION_CHANGED &&
+          active.length >= MASS_DELETE_MIN_LETTERS &&
+          missing.length > active.length * MASS_DELETE_MAX_SHARE
+        ) {
+          logger.error({ stored: active.length, missing: missing.length }, 'Full listing refused: it would delete most stored letters');
+          throw new AppError('SYNC_MASS_DELETE_SUSPECT', 409);
+        }
         deletedMessageIds = [...new Set([...deletedMessageIds, ...missing])];
       }
 

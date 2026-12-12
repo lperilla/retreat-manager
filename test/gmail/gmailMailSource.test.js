@@ -101,6 +101,28 @@ describe('GmailMailSource full sync', () => {
   });
 });
 
+describe('GmailMailSource full sync skipping stored messages', () => {
+  it('lists every id but downloads only the ones not skipped, and reports the whole listing', async () => {
+    const gmail = fakeGmail({
+      historyId: '777',
+      listPages: { '': [{ ids: ['old', 'new', 'draft'] }] },
+      messages: {
+        old: gmailMessage('old', { text: 'Ya guardada' }),
+        new: gmailMessage('new', { text: 'Carta nueva' }),
+        draft: gmailMessage('draft', { labels: ['DRAFT'], text: 'Borrador' }),
+      },
+    });
+    const changes = await source(gmail).fetchChanges(null, { skipMessageIds: new Set(['old']) });
+
+    const downloaded = gmail.calls.filter(([name]) => name === 'messages.get').map(([, params]) => params.id);
+    assert.deepEqual(downloaded.sort(), ['draft', 'new']);
+    assert.deepEqual(changes.letters.map((l) => l.messageId), ['new']);
+    // `old` is still in the mailbox; the draft is not a letter.
+    assert.deepEqual(changes.listedMessageIds, ['old', 'new']);
+    assert.equal(changes.isFullListing, true);
+  });
+});
+
 describe('GmailMailSource incremental sync', () => {
   it('reads every history page, returns new and deleted messages and the latest historyId', async () => {
     const gmail = fakeGmail({

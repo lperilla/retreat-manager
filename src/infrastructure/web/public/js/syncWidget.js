@@ -124,10 +124,11 @@ export async function refreshSyncStatus({ quiet = false } = {}) {
 
 /**
  * @param {'incremental' | 'full'} mode
+ * @param {{ refreshStored?: boolean }} [options]
  */
-async function startSync(mode) {
+async function startSync(mode, options) {
   try {
-    await api.startSync(mode);
+    await api.startSync(mode, options);
     wasRunning = true;
     state.sync = { ...(state.sync ?? {}), running: true };
     render();
@@ -147,17 +148,24 @@ export function initSyncWidget() {
   // Narrow screens (tablets in portrait): the same action lives in "Más opciones".
   $('#sync-now-menu').addEventListener('click', () => void startSync('incremental'));
   $('#sync-full').addEventListener('click', async () => {
+    const refresh = h('input', { class: 'form-check-input', type: 'checkbox', id: 'sync-refresh-stored' });
     const accepted = await confirmDialog({
       title: 'Volver a leer todo el buzón',
       body: h(
         'div',
         {},
-        h('p', { text: 'Se vuelven a descargar todas las cartas del buzón que cumplen el filtro configurado. Úsalo si algo no cuadra; puede tardar unos minutos.' }),
-        h('p', { class: 'mb-0', text: 'No se pierden las asignaciones manuales, el estado de impresión ni las marcas de «vista».' }),
+        h('p', { text: 'Se revisa todo el buzón según el filtro configurado: se descargan las cartas que aún no están guardadas y se marcan como borradas las que ya no están en Gmail. Las cartas ya guardadas no se descargan de nuevo. Úsalo si algo no cuadra.' }),
+        h('p', { text: 'No se pierden las asignaciones manuales, el estado de impresión ni las marcas de «vista».' }),
+        h(
+          'div',
+          { class: 'form-check mb-0' },
+          refresh,
+          h('label', { class: 'form-check-label', for: 'sync-refresh-stored', text: 'Volver a descargar también las cartas ya guardadas (tarda más; úsalo, por ejemplo, para recuperar el formato original de cartas antiguas)' }),
+        ),
       ),
       confirmLabel: 'Leer todo el buzón',
     });
-    if (accepted) await startSync('full');
+    if (accepted) await startSync('full', { refreshStored: /** @type {HTMLInputElement} */ (refresh).checked });
   });
   clockTimer = clockTimer ?? setInterval(render, 1000);
   idleTimer = idleTimer ?? setInterval(() => {

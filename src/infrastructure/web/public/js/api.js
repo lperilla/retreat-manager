@@ -109,7 +109,8 @@ export const api = {
     request(`/api/participants/${encodeURIComponent(participantId)}/table`, { method: 'PUT', body: { tableId } }),
   updateRetreat: (/** @type {{ name: string, startDate: string | null, endDate: string | null, location?: string | null, organizer?: string | null, logo?: string | null }} */ body) => request('/api/retreat', { method: 'PUT', body }),
   closeRetreat: (/** @type {string} */ confirmName) => request('/api/retreat/close', { method: 'POST', body: { confirmName } }),
-  startSync: (/** @type {'incremental' | 'full'} */ mode) => request('/api/sync', { method: 'POST', body: { mode } }),
+  startSync: (/** @type {'incremental' | 'full'} */ mode, /** @type {{ refreshStored?: boolean }} */ { refreshStored = false } = {}) =>
+    request('/api/sync', { method: 'POST', body: { mode, ...(refreshStored ? { refreshStored } : {}) } }),
   syncStatus: () => request('/api/sync/status'),
   syncRuns: (limit = 50) => request(`/api/sync/runs${query({ limit })}`),
   createExport: (/** @type {{ participantIds: string[], format: string, afterDate?: string | null, messageIds?: string[] | null, onlyUnprinted?: boolean, includeAttachments?: boolean, originalFormat?: boolean }} */ body) =>

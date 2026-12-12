@@ -22,11 +22,20 @@ import { definePort } from './definePort.js';
  * @property {string}            nextCursor         Cursor to store once the batch is persisted.
  * @property {boolean}           [isFullListing]    True when `letters` is the complete set (full sync);
  *                                                  known letters missing from it are soft-deleted.
+ * @property {string[]}          [listedMessageIds] Full listing only: EVERY message the mailbox still has for the filter, including the
+ *                                                  ones skipped through `skipMessageIds`. Known letters absent from it are soft-deleted.
+ *                                                  Omitted by sources that never skip: `letters` is then the complete set.
+ */
+
+/**
+ * @typedef {Object} FetchOptions
+ * @property {ReadonlySet<string>} [skipMessageIds]  Full listing only: messages already stored (and not deleted) whose content
+ *           is immutable, so they are listed but not downloaded again. The source must then fill `listedMessageIds`.
  */
 
 /**
  * @typedef {Object} MailSourcePort
- * @property {(cursor: string | null) => Promise<MailChanges>} fetchChanges
+ * @property {(cursor: string | null, options?: FetchOptions) => Promise<MailChanges>} fetchChanges
  *   `null` requests a full listing. Throws `CursorExpiredError` when the cursor is no longer valid.
  */
 

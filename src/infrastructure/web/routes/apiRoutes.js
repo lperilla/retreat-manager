@@ -342,7 +342,7 @@ export function createApiRouter({ runtime, limiters, openUrl = openBrowser }) {
 
   // Synchronization ---------------------------------------------------------------
   router.post('/sync', limiters.sync, async (req, res) => {
-    const started = await useCases().syncMailbox.start({ mode: req.body?.mode ?? 'incremental' });
+    const started = await useCases().syncMailbox.start({ mode: req.body?.mode ?? 'incremental', refreshStored: req.body?.refreshStored === true });
     started.completion.catch(() => {});
     res.status(202).json({
       accepted: true,

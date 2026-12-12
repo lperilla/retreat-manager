@@ -25,17 +25,23 @@ export class FakeClock {
  * Mail source driven by a handler `(cursor, callIndex) => MailChanges | Promise<MailChanges>`.
  */
 export class ScriptedMailSource {
-  /** @param {(cursor: string | null, callIndex: number) => any} handler */
+  /** @param {(cursor: string | null, callIndex: number, options?: any) => any} handler */
   constructor(handler) {
     this.handler = handler;
     /** @type {Array<string | null>} */
     this.calls = [];
+    /** Options (`skipMessageIds`) received on each call. @type {any[]} */
+    this.options = [];
   }
 
-  /** @param {string | null} cursor */
-  async fetchChanges(cursor) {
+  /**
+   * @param {string | null} cursor
+   * @param {any} [options]
+   */
+  async fetchChanges(cursor, options) {
     this.calls.push(cursor);
-    return this.handler(cursor, this.calls.length - 1);
+    this.options.push(options);
+    return this.handler(cursor, this.calls.length - 1, options);
   }
 }
 

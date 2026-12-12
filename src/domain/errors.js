@@ -40,6 +40,7 @@ export const ERROR_MESSAGES = Object.freeze({
   PRINT_ONE_PARTICIPANT: 'La impresión se hace de un participante cada vez. Para varios, usa Exportar.',
   SYNC_IN_PROGRESS: 'Ya hay una sincronización en curso.',
   SYNC_COOLDOWN: 'Espera unos segundos antes de volver a sincronizar.',
+  SYNC_MASS_DELETE_SUSPECT: 'La lectura del buzón devuelve muchas menos cartas de las que hay guardadas, así que no se ha aplicado. Revisa la búsqueda o la etiqueta de Gmail y vuelve a intentarlo.',
   SYNC_FAILED: 'La sincronización ha fallado; se muestran los últimos datos guardados.',
   UNSUPPORTED_EXPORT_FORMAT: 'El formato de exportación no está disponible.',
   CONFIG_ERROR: 'La configuración de la aplicación no es válida.',
