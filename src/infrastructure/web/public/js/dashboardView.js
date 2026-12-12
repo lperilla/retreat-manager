@@ -7,6 +7,7 @@ import { api } from './api.js';
 import { $, debounce, h, replaceChildren, withBusy } from './dom.js';
 import { compareNames, formatDateTime, lettersLabel, normalize, plural } from './format.js';
 import { exportLetters } from './exportActions.js';
+import { handwrittenControl } from './handwrittenControl.js';
 import { emit, state } from './state.js';
 import { toast, toastError } from './ui.js';
 
@@ -193,7 +194,7 @@ function renderDirectory() {
             text: String(row.letterCount),
           }),
         ),
-        h('td', { class: 'text-end', 'aria-label': plural(row.handwrittenCount, 'carta manuscrita', 'cartas manuscritas'), text: String(row.handwrittenCount) }),
+        h('td', { class: 'text-end' }, handwrittenControl({ id: row.participantId, displayName: row.displayName, count: row.handwrittenCount })),
         h(
           'td',
           { class: 'text-end' },
